@@ -1,0 +1,1808 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Conferência de Colagem</title><meta name="theme-color" content="#111111"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== CONFIG DO FIREBASE =====
+   Cole aqui o firebaseConfig do seu projeto (Console Firebase > Configurações do projeto > Seus apps > Web).
+   Deixando vazio, o app roda em MODO LOCAL: cada aparelho guarda os dados só pra si. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyClIeEmplZg5ZL0kvGAXS2OJGwnMHibvCU",
+  authDomain: "conferencia-de-colagem.firebaseapp.com",
+  projectId: "conferencia-de-colagem",
+  storageBucket: "conferencia-de-colagem.firebasestorage.app",
+  messagingSenderId: "319742941419",
+  appId: "1:319742941419:web:bf570173adc1d1adc946ae"
+};
+</script>
+
+<style>
+/* Layout: coluna única para tablet/PC da bancada. Um passo por vez; erro trava a tela inteira em vermelho. */
+:root{
+  --bg:#F2F2F2; --surface:#FFFFFF; --ink:#111111; --muted:#5E5E5E; --line:#CFCFCF;
+  --accent:#111111; --accent-ink:#FFFFFF; --hl:#111111; --hl-ink:#FFFFFF;
+  --ok:#111111; --ok-bg:#E4E4E4; --bad:#B3261E; --bad-bg:#FBE4E2; --warn:#333333; --warn-bg:#EAEAEA;
+  --font-display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
+  --font-body:'Barlow',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A0A0A; --surface:#161616; --ink:#F2F2F2; --muted:#A3A3A3; --line:#333333;
+    --accent:#F2F2F2; --accent-ink:#0A0A0A;
+    --ok:#F2F2F2; --ok-bg:#2A2A2A; --bad:#FF8A80; --bad-bg:#3A1715; --warn:#E0E0E0; --warn-bg:#262626;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A; --surface:#161616; --ink:#F2F2F2; --muted:#A3A3A3; --line:#333333;
+  --accent:#F2F2F2; --accent-ink:#0A0A0A;
+  --ok:#F2F2F2; --ok-bg:#2A2A2A; --bad:#FF8A80; --bad-bg:#3A1715; --warn:#E0E0E0; --warn-bg:#262626;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;
+  padding-block:14px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:30px;font-weight:700}
+h2{font-size:25px;font-weight:700}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+.sub{color:var(--muted);font-size:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.top>div{min-width:0}
+.op{display:flex;flex-direction:column;gap:4px;min-width:170px}
+.lbl,.op span,.fld>span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:8px;min-height:46px;padding:8px 12px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;overflow-x:auto;gap:4px;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:4px}
+.tabs button{flex:1 0 auto;font:600 14px var(--font-body);background:none;border:0;border-radius:7px;min-height:42px;color:var(--muted);cursor:pointer;padding:0 12px}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.btn{font:600 16px var(--font-body);min-height:48px;padding:0 18px;border-radius:9px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.sm{min-height:38px;font-size:14px;padding:0 12px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn:active{transform:translateY(1px)}
+.chip{display:inline-block;font:600 12px var(--font-body);letter-spacing:.04em;border-radius:99px;padding:2px 10px;background:var(--bg);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.note{border-radius:10px;padding:10px 14px;font-size:15px}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.bad{background:var(--bad-bg);color:var(--bad);font-weight:600}
+.note.ok{background:var(--ok-bg);color:var(--ok);font-weight:600}
+.note.info{background:var(--bg);border:1px dashed var(--line);color:var(--muted)}
+.empty{color:var(--muted);padding:6px 0}
+.mono{font-family:var(--font-mono);font-weight:600}
+.row2{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.scan{display:flex;flex-direction:column;gap:6px}
+.scan .row{display:flex;gap:8px}
+.scan input{font-family:var(--font-mono);font-size:24px;min-height:60px;text-transform:uppercase}
+.scan .btn{flex:0 0 auto;min-height:60px}
+.big-step{font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1.05}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.steps li{font:600 13px var(--font-body);padding:4px 10px;border-radius:99px;border:1.5px solid var(--line);color:var(--muted)}
+.steps li.cur{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.steps li.done{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.ohead{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.ohead b{font-family:var(--font-display);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.obs{border:2px solid var(--ink);border-radius:8px;padding:6px 12px;display:flex;flex-direction:column;gap:2px}
+.obs b{font:700 20px var(--font-display);text-transform:uppercase;overflow-wrap:anywhere}
+.lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ln{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.ln.done{background:var(--ok-bg);border-color:transparent}
+.ln .n{font:700 13px var(--font-mono);color:var(--muted);min-width:26px}
+.ln>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ln strong{font-family:var(--font-display);font-size:19px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
+.ln small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.ln .cnt{font:700 18px var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+button.ln{font:inherit;color:inherit;background:var(--surface);text-align:left;cursor:pointer;width:100%}
+button.ln:hover{border-color:var(--accent)}
+
+/* etiqueta "explodida": imita a etiqueta real 300x500 */
+.lab-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:14px;align-items:start}
+@media (max-width:640px){.lab-wrap{grid-template-columns:1fr}}
+.label{background:#fff;color:#111;border:3px solid #111;border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-family:var(--font-mono);min-width:0;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.label .brand{font:800 28px var(--font-body);letter-spacing:.06em;line-height:1}
+.label .meta{font:500 13px var(--font-body);line-height:1.25;text-transform:uppercase}
+.label .prod{font:600 clamp(22px,4.6vw,32px)/1.08 var(--font-mono);text-transform:uppercase;overflow-wrap:anywhere;margin-top:4px}
+.label mark{background:#111;color:#fff;padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.label .pac{font:700 clamp(17px,3.4vw,22px)/1.15 var(--font-body);text-transform:uppercase;overflow-wrap:anywhere}
+.ln .pacn{font:700 16px var(--font-body);color:var(--ink);text-transform:uppercase}
+.label .lote{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px}
+.label .lote span{font:600 16px var(--font-mono)}
+.label .lote b{font:700 clamp(30px,7vw,44px)/1 var(--font-mono);letter-spacing:.02em;overflow-wrap:anywhere}
+.label .bars{height:46px;margin-top:8px;background:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5px 6px,#fff 6px 9px,#111 9px 13px,#fff 13px 15px)}
+.label .bars-cap{font:600 11px var(--font-body);text-align:center;letter-spacing:.06em;text-transform:uppercase}
+.label .nolote{background:#B3261E;color:#fff;padding:4px 8px;font:700 18px var(--font-body)}
+.rot{background:#fff;color:#111;border:2px solid #111;border-radius:10px;padding:12px 14px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:0 10px 30px rgba(0,0,0,.10)}
+.rot .rbar{background:#111;color:#fff;text-align:center;font:700 13px var(--font-body);letter-spacing:.12em;text-transform:uppercase;padding:5px 8px;border-radius:2px}
+.rot .top{display:flex;justify-content:space-between;gap:10px;font:600 12px var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.rot .ttl{font:800 clamp(26px,5vw,40px)/1.02 var(--font-display);text-transform:uppercase;overflow-wrap:anywhere;margin-top:4px;text-wrap:balance}
+.rot .sub2{font:500 15px var(--font-body)}
+.rot .gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 16px;margin-top:6px}
+.rot .gr span{display:block;font:600 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:#555}
+.rot .gr b{display:block;font:700 18px/1.2 var(--font-body);overflow-wrap:anywhere}
+.rot .gr .lt b{font:700 22px/1.1 var(--font-mono);background:#111;color:#fff;padding:1px 6px;display:inline-block;border-radius:2px}
+.rot .ft{border-top:1.5px dashed #111;padding-top:7px;margin-top:6px;font:600 13px var(--font-mono);letter-spacing:.04em;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rot .nolote{background:#B3261E;color:#fff;padding:4px 8px;font:700 16px var(--font-body);border-radius:2px}
+.manual{border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.counter{border-radius:12px;padding:14px;background:var(--bg);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px}
+.counter b{font:800 64px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.counter span{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.counter.full{background:var(--ok-bg);border-color:transparent}
+.counter.full b{color:var(--ok)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;width:100%}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+.flash-ok{animation:fok .5s}
+@keyframes fok{0%{box-shadow:0 0 0 6px var(--ok)}100%{box-shadow:0 0 0 0 transparent}}
+.good{background:var(--ok-bg);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.good h2{color:var(--ok);font-size:38px}
+
+/* bloqueio de tela */
+#lock{position:fixed;inset:0;z-index:50;background:#B3261E;color:#fff;display:flex;flex-direction:column;overflow:auto;
+  padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#lock[hidden],#toast[hidden],#celebra[hidden]{display:none}
+/* pedido concluído */
+#celebra{position:fixed;inset:0;z-index:45;background:#0F5132;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#celebra .cel-in{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:820px}
+#celebra h2{font:800 clamp(38px,8vw,72px)/.95 var(--font-display);letter-spacing:.01em}
+#celebra .cel-num{font:700 22px var(--font-mono)}
+#celebra .cel-hint{opacity:.8;font-size:15px}
+.cel-check{width:clamp(110px,22vw,170px);height:auto}
+.cel-check circle{fill:none;stroke:#fff;stroke-width:6;stroke-dasharray:340;stroke-dashoffset:0}
+.cel-check path{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:0}
+.item-ok h2{font-size:44px}
+@media (prefers-reduced-motion:no-preference){
+  .cel-check circle{animation:draw 0.6s ease-out both}
+  .cel-check path{animation:draw2 0.45s 0.5s ease-out both}
+  @keyframes draw{from{stroke-dashoffset:340}}
+  @keyframes draw2{from{stroke-dashoffset:90}}
+  #celebra h2{animation:pop .5s .35s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes pop{from{transform:scale(.6);opacity:0}}
+  .item-ok{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+  .novo-in{animation:slidein .5s ease-out}
+  @keyframes slidein{from{transform:translateY(16px);opacity:.3}}
+  .pulse input{animation:ring 1.4s ease-out 3}
+  @keyframes ring{0%{box-shadow:0 0 0 0 var(--ink)}100%{box-shadow:0 0 0 14px transparent}}
+}
+/* monitor */
+.mon-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.mon-clock{font:700 28px var(--font-mono);font-variant-numeric:tabular-nums}
+.live{display:inline-flex;align-items:center;gap:6px;font:700 12px var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.live i{animation:blink 1.6s infinite}@keyframes blink{50%{opacity:.2}}}
+.hours{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:18px;border-bottom:1.5px solid var(--line);overflow-x:auto}
+.hours .hb{flex:1 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.hours .hb i{display:block;width:100%;max-width:38px;background:var(--ink);border-radius:4px 4px 0 0;min-height:2px}
+.hours .hb b{font:700 12px var(--font-mono);font-variant-numeric:tabular-nums}
+.hours .hb .hp{display:flex;align-items:flex-end;gap:3px;height:100%;width:100%;justify-content:center}
+.hours .hb .hp span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:1;max-width:30px;gap:4px}
+.hours .hb .hp span.er i{background:var(--bad)}.hours .hb .hp span.er b{color:var(--bad)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ink);vertical-align:-1px}.lg.er{background:var(--bad)}
+.hours-x{display:flex;gap:6px}
+.hours-x span{flex:1 0 28px;text-align:center;font:600 11px var(--font-mono);color:var(--muted)}
+.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;min-width:80px}
+.pbar i{display:block;height:100%;background:var(--ink)}
+tr.idle td{color:var(--bad);font-weight:700}
+.wrap.tv{max-width:none}
+#lock .in{max-width:820px;width:100%;margin:auto;display:flex;flex-direction:column;gap:16px}
+#lock h2{font:800 clamp(40px,9vw,76px)/.95 var(--font-display);letter-spacing:.01em;text-transform:uppercase}
+#lock .msg{font:700 clamp(20px,3.6vw,28px)/1.2 var(--font-body)}
+#lock .cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+#lock .cmp div{background:rgba(0,0,0,.25);border-radius:10px;padding:12px;min-width:0}
+#lock dt{font:700 12px var(--font-body);letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+#lock dd{margin:4px 0 0;font:700 20px var(--font-mono);overflow-wrap:anywhere}
+#lock form{background:#fff;color:#12262B;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#lock form input{color:#12262B;background:#fff;border-color:#CFDCDD}
+#lock .err{color:#B3261E;font-weight:700}
+@media (prefers-reduced-motion:no-preference){
+  #lock h2{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .btn{transition:transform .08s}
+}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tile{border:1.5px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.tile b{font:700 38px var(--font-display);line-height:1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.badn b{color:var(--bad)}
+.tile.okn b{color:var(--ok)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.list li{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.list li:first-child{border-top:0}
+.list small{color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.drop.over{border-color:var(--accent);background:var(--bg)}
+.prog{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);width:0}
+.chip.cold{background:#e0f2fe;color:#075985;border-color:#7dd3fc;margin-top:4px;align-self:flex-start}
+.coldbar{background:#e0f2fe;color:#075985;border:1.5px solid #7dd3fc;border-radius:8px;padding:8px 10px;font-weight:700;margin:6px 0}
+#wqbar{position:fixed;left:0;right:0;top:0;z-index:99999;background:#b42318;color:#fff;font-weight:800;padding:12px 14px;text-align:center}
+#wqbar[hidden]{display:none}
+.tbl{overflow-x:auto}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+textarea{font-family:var(--font-mono);font-size:13px;min-height:140px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;font-size:15px;z-index:40;max-width:90vw;text-align:center}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Conferência de Colagem</h1>
+      <p class="sub">Etiqueta certa, no produto certo, no lote certo</p>
+      <span id="sync" class="chip" style="margin-top:6px">Conectando…</span>
+    </div>
+    <div class="op"><label class="op"><span>Operador</span><input id="op" list="oplist" autocomplete="off" placeholder="Seu nome ou matrícula" maxlength="30"></label><datalist id="oplist"></datalist><button id="logout" class="btn ghost sm" data-act="logout" hidden>Sair (trocar operador)</button></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button role="tab" data-tab="conferir">Conferir</button>
+    <button role="tab" data-tab="importar">Importar</button>
+    <button role="tab" data-tab="pedidos">Pedidos</button>
+    <button role="tab" data-tab="ocorr">Ocorrências</button>
+    <button role="tab" data-tab="ajustes">Ajustes</button>
+    <button role="tab" data-tab="monitor">Monitor</button>
+    <button role="tab" data-tab="relat">Relatório</button>
+  </nav>
+  <main id="view" aria-live="polite"></main>
+</div>
+<div id="lock" role="alertdialog" aria-modal="true" hidden></div>
+<div id="celebra" role="status" aria-live="assertive" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+function $(s,r){return (r||document).querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function sid(s){var r=String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_');return (r==='.'||r==='..'||!r)?'_'+r:r}
+function pad(n){return n<10?'0'+n:''+n}
+function fmtT(t){var d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+var toastT;
+function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3500)}
+
+/* normalização: pedidos e lotes numéricos sem zeros à esquerda; tudo em maiúsculas */
+function norm(v){
+  if(v==null)return '';
+  if(v instanceof Date)return '';
+  var s=String(v).trim().toUpperCase();
+  if(/^\d+(\.0+)?$/.test(s))s=s.replace(/\.0+$/,'').replace(/^0+(?=\d)/,'');
+  return s;
+}
+
+/* ---------------- som ---------------- */
+var AC=null;
+function tone(freq,dur,when,type){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    var t=AC.currentTime+(when||0);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+function beepOk(){tone(1200,.09)}
+function beepDone(){tone(880,.12);tone(1320,.18,.13)}
+/* alarme original estilo videogame 8-bit: descida "perdeu a vida" + bipe grave repetido */
+function alarm(){
+  /* toque curto (~1 s): três notas descendo + tum grave */
+  tone(988,.11,0,'square');tone(740,.11,.13,'square');tone(523,.11,.26,'square');
+  tone(196,.45,.42,'square');tone(98,.45,.42,'triangle');
+  try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}}
+
+/* ---------------- dados ---------------- */
+/* USE_LOGIN=false: operador só informa o identificador (nome ou matrícula), sem senha */
+var USE_LOGIN=false;
+var AUTH=null, authUser=null, cfgLoaded=false, DOM='@conferencia.stin';
+var mode='connecting', DB=null, RO=false, CANEDIT=false, ordersLoaded=false, ORDLIM=4000, dbErr='';
+var orders=[], logs=[], cfg=normCfg(null), catalog={};
+function normCfg(d){d=d||{};return {sup:d.sup||'',pin:d.pin||'',gestores:Array.isArray(d.gestores)?d.gestores:[],ignorar:d.ignorar!=null?d.ignorar:'SV',refrig:d.refrig!=null?d.refrig:'TIRZEPATIDA, LATANOPROST',
+  diasVal:d.diasVal!=null?d.diasVal:30,limpaDias:d.limpaDias!=null?d.limpaDias:3,limpaAband:d.limpaAband!=null?d.limpaAband:5,
+  lastClean:d.lastClean||'',ops:Array.isArray(d.ops)?d.ops:[],emails:Array.isArray(d.emails)?d.emails:[]}}
+var OPKEY='colagem-op', LOCKKEY='colagem-lock', LOCALKEY='colagem-local-v1';
+var operator=lsGet(OPKEY)||'';
+
+/* modo local (sem banco compartilhado): tudo neste navegador */
+var L={pedidos:{},log:[],cfg:{pin:'',ignorar:'SV'}};
+function lLoad(){try{var r=JSON.parse(lsGet(LOCALKEY)||'null');if(r&&r.pedidos){L=r;L.log=L.log||[];L.cfg=L.cfg||{pin:'',ignorar:'SV'}}}catch(e){}}
+function lSave(){lsSet(LOCALKEY,JSON.stringify(L))}
+var orderWatch=null;
+
+var store={
+  getOrder:async function(id){
+    if(mode==='db'){var s=await DB.doc('pedidos/'+sid(id)).get();return s.exists?s.data():null}
+    return L.pedidos[id]?JSON.parse(JSON.stringify(L.pedidos[id])):null;
+  },
+  setOrder:async function(id,data){
+    if(mode==='db'){await DB.doc('pedidos/'+sid(id)).set(data);return}
+    L.pedidos[id]=data;lSave();refreshLocal();
+  },
+  delOrder:async function(id){
+    if(mode==='db'){await DB.doc('pedidos/'+sid(id)).delete();return}
+    delete L.pedidos[id];lSave();refreshLocal();
+  },
+  patchLine:async function(id,lk,patch,inc){
+    if(mode==='db'){
+      var q=Object.assign({},patch);
+      if(inc)q.bip=firebase.firestore.FieldValue.increment(inc);   /* soma no servidor: duas máquinas não se sobrescrevem */
+      var p={linhas:{}};p.linhas[lk]=q;await DB.doc('pedidos/'+sid(id)).set(p,{merge:true});return
+    }
+    var o=L.pedidos[id];if(o&&o.linhas[lk]){for(var k in patch)o.linhas[lk][k]=patch[k];if(inc)o.linhas[lk].bip=(o.linhas[lk].bip||0)+inc;lSave();refreshLocal()}
+  },
+  addLog:function(e){
+    e.t=Date.now();
+    bumpResumo(e);
+    if(mode==='db'){DB.collection('log').add(e).catch(function(){});return}
+    L.log.unshift(e);if(L.log.length>1000)L.log.length=1000;lSave();refreshLocal();
+  },
+  setCat:async function(m){
+    if(mode==='db'){await DB.doc('catalogo/produtos').set({map:m});return}
+    L.cat=m;lSave();catalog=m;
+  },
+  claimClose:async function(id){ /* só a primeira máquina que fecha o pedido conta como "pedido concluído" */
+    if(mode!=='db')return true;
+    try{
+      var ref=DB.doc('pedidos/'+sid(id));
+      return await DB.runTransaction(async function(tx){var sn=await tx.get(ref);if(sn.exists&&sn.data().fechado)return false;tx.set(ref,{fechado:Date.now()},{merge:true});return true});
+    }catch(e){return true}
+  },
+  setCfg:async function(c){
+    if(mode==='db'){await DB.doc('config/geral').set(c,{merge:true});return}
+    L.cfg=Object.assign({},L.cfg,c);lSave();refreshLocal();
+  }
+};
+function refreshLocal(){
+  orders=Object.keys(L.pedidos).map(function(k){return L.pedidos[k]}).sort(function(a,b){return (b.up||0)-(a.up||0)});
+  logs=L.log.slice();cfg=normCfg(L.cfg);catalog=L.cat||{};
+  if(cur&&L.pedidos[cur.id])onOrderData(JSON.parse(JSON.stringify(L.pedidos[cur.id])));
+  renderFromData();
+}
+function errMsg(e){
+  var c=String((e&&e.code)||'').replace(/-/g,'_');
+  if(c==='permission_denied')return 'Seu usuário não tem acesso a esta base. Peça ao supervisor para cadastrar você em Ajustes.';
+  if(c==='unavailable'||c==='deadline_exceeded')return 'Sem conexão com a base. Verifique a internet e tente de novo.';
+  if(c==='invalid_argument'&&RO)return 'Sem permissão para gravar. Peça acesso de Colaborador.';
+  if(c==='quota_exceeded')return 'A base está cheia. Remova pedidos concluídos na aba Pedidos.';
+  if(c==='resource_exhausted')return 'Muitas gravações seguidas. Aguarde alguns segundos.';
+  return 'Não foi possível gravar'+(c?' ('+c+')':'')+'. Tente de novo.';
+}
+
+function linesOf(o){
+  var m=(o&&o.linhas)||{};
+  return Object.keys(m).map(function(k){var x={};var s=m[k];for(var f in s)x[f]=s[f];x.k=k;return x}).sort(function(a,b){return a.n-b.n});
+}
+function orderStatus(o){
+  var ls=linesOf(o);var done=ls.filter(function(l){return (l.bip||0)>=l.qty}).length;
+  return {done:done,total:ls.length,complete:ls.length>0&&done===ls.length,started:ls.some(function(l){return (l.bip||0)>0})};
+}
+
+/* ---------------- estado da conferência ---------------- */
+var tab='conferir';
+var cur=null;          /* {id, o} pedido aberto */
+var step='pedido';     /* pedido | produto | escolher | colar | fim */
+var choices=[], lk=null, live=null, hint=null, lastDone=null, lastOrder=null, justDone=false;
+
+/* totais do dia, calculados dos pedidos (cada item concluído guarda quem e quando) */
+function dayStart(){var d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+function todayStats(){
+  var t0=dayStart(),me=String(operator||'').toLowerCase();
+  var s={ped:0,pedMe:0,itens:0,itensMe:0,un:0,andamento:0,pendentes:0,byOp:{},byHour:{},byHourPed:{},emAnd:[]};
+  orders.forEach(function(o){
+    var ls=linesOf(o),last=null,done=0,started=false,lastAct=0,lastBy='';
+    ls.forEach(function(l){
+      var d=(l.bip||0)>=l.qty;
+      if((l.bip||0)>0)started=true;
+      if(d){done++;if(!last||(l.t||0)>(last.t||0))last=l}
+      if(l.t&&l.t>lastAct){lastAct=l.t;lastBy=l.by||''}
+      if(d&&l.t>=t0){
+        s.itens++;s.un+=l.qty;
+        var op=l.by||'—',k=op.toLowerCase();
+        if(k===me)s.itensMe++;
+        var r=s.byOp[op]=s.byOp[op]||{op:op,ped:0,itens:0,un:0,bloq:0,ult:0};
+        r.itens++;r.un+=l.qty;if(l.t>r.ult)r.ult=l.t;
+        var h=new Date(l.t).getHours();s.byHour[h]=(s.byHour[h]||0)+1;
+      }
+    });
+    var complete=ls.length>0&&done===ls.length;
+    if(complete&&last&&last.t>=t0){
+      s.ped++;var hp=new Date(last.t).getHours();s.byHourPed[hp]=(s.byHourPed[hp]||0)+1;
+      if(String(last.by||'').toLowerCase()===me)s.pedMe++;
+      var ro=s.byOp[last.by||'—']=s.byOp[last.by||'—']||{op:last.by||'—',ped:0,itens:0,un:0,bloq:0,ult:0};ro.ped++;
+    }
+    if(!complete&&started){s.andamento++;s.emAnd.push({id:o.id,done:done,total:ls.length,ult:lastAct,by:lastBy})}
+    if(!started)s.pendentes++;
+  });
+  return s;
+}
+
+/* animação de pedido concluído */
+var celT=null, celBuf='';
+function fanfare(){var n=[523,659,784,1047];n.forEach(function(f,i){tone(f,.12,i*.1,'square')});tone(1319,.35,.42,'square')}
+function celebrate(id,total){
+  var el=$('#celebra');
+  step='celebra';try{document.activeElement&&document.activeElement.blur()}catch(e){}
+  el.innerHTML='<div class="cel-in"><svg class="cel-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><path d="M34 62 l18 18 l36 -40"/></svg>'
+    +'<h2>PEDIDO CONCLUÍDO COM SUCESSO</h2><p class="cel-num">Pedido '+esc(id)+' · '+total+' ite'+(total>1?'ns':'m')+'</p><p class="cel-hint">Toque ou aguarde para iniciar um novo pedido</p></div>';
+  el.hidden=false;fanfare();
+  celBuf='';clearTimeout(celT);celT=setTimeout(function(){if(!celBuf)endCelebrate();else celT=setTimeout(endCelebrate,600)},3200);
+}
+function endCelebrate(){
+  var el=$('#celebra');if(el.hidden)return;
+  clearTimeout(celT);el.hidden=true;el.innerHTML='';
+  justDone=true;closeOrder();
+}
+var lock=null;
+try{lock=JSON.parse(lsGet(LOCKKEY)||'null')}catch(e){lock=null}
+
+function line(){return cur&&cur.o&&cur.o.linhas?Object.assign({k:lk},cur.o.linhas[lk]):null}
+
+function onOrderData(o){
+  if(!cur)return;
+  cur.o=o;
+  if(step==='colar'){ /* não redesenha a tela durante a bipagem para não perder leituras */
+    if(!o||!o.linhas||!o.linhas[lk]){step='produto';lk=null;live=null;hint={t:'warn',m:'O pedido foi atualizado pela planilha e esta linha mudou. Digite o código de novo.'};render();return}
+    var rl=o.linhas[lk],rb=(rl.bip||0)+pendInc(cur.id,lk);
+    if(live&&!lock&&rb>=rl.qty&&(live.bip||0)<rl.qty){ /* outra máquina fechou este item */
+      clearAct();step='produto';lk=null;live=null;hint={t:'warn',m:'Este item já foi concluído em outra máquina.'};render();return}
+    if(live&&rb!==live.bip){live.bip=rb;updateCounter(true)}
+    return;
+  }
+  renderFromData(true);
+}
+
+async function openOrder(raw){
+  var id=norm(raw);
+  if(!id)return;
+  hint=null;
+  /* etiqueta bipada depois do pedido fechado = unidade a mais */
+  if(lastOrder&&lastOrder.lotes.indexOf(id)>=0){
+    var ll=lastOrder.ls.filter(function(x){return norm(x.lote)===id}).pop();
+    doLock('excesso',{ln:ll,order:lastOrder.id,expected:'Pedido '+lastOrder.id+' já concluído',read:id+'  →  unidade a mais do lote '+id+(ll?' ('+ll.desc+')':'')});
+    return;
+  }
+  var o=null;
+  try{o=await store.getOrder(id)}catch(e){hint={t:'bad',m:'Não consegui consultar a base. Tente de novo.'};render();return}
+  if(!o){
+    hint={t:'warn',m:orders.length
+      ?'Pedido '+id+' não está na base. Confira se ele está na planilha do dia importada (aba Importar).'
+      :'Pedido '+id+' não encontrado: a base ainda está vazia. Na aba Importar, escolha a planilha e clique em "Gravar pedidos na base".'};
+    render();return;
+  }
+  if(orderWatch){orderWatch();orderWatch=null}
+  cur={id:id,o:o};step='produto';lk=null;live=null;
+  if(mode==='db'){
+    orderWatch=DB.doc('pedidos/'+sid(id)).onSnapshot(function(s){onOrderData(s.exists?s.data():null)},function(){});
+  }
+  render();
+}
+function closeOrder(){if(orderWatch){orderWatch();orderWatch=null}cur=null;step='pedido';lk=null;live=null;hint=null;render()}
+
+function typeCode(raw){
+  var code=String(raw==null?'':raw).trim().toUpperCase().replace(/\s+/g,'');if(!code||!cur||!cur.o)return;
+  /* bipou uma etiqueta (lote) em vez de digitar o código do produto? */
+  var nv=norm(code), byLote=linesOf(cur.o).filter(function(l){return norm(l.lote)&&norm(l.lote)===nv});
+  if(byLote.length){
+    var pendL=byLote.filter(function(l){return (l.bip||0)<l.qty});
+    if(!pendL.length){
+      var lastL=byLote[byLote.length-1];
+      doLock('excesso',{ln:lastL,expected:'Item(ns) já concluído(s): '+lastL.desc+' · lote '+mk(lastL.lote),read:nv+'  →  unidade a mais deste lote'});
+      return;
+    }
+    hint={t:'warn',m:'Isso é o lote da etiqueta. Primeiro digite o código do produto (só os números) para abrir o item.'};render();return;
+  }
+  /* aceita só os números, sem o prefixo PA (zeros à esquerda opcionais) */
+  function numPart(c){return String(c).replace(/^[A-Z]+/,'').replace(/^0+(?=\d)/,'')}
+  var typedNum=/^\d+$/.test(code)?code.replace(/^0+(?=\d)/,''):null;
+  if(typedNum!==null){var hit=linesOf(cur.o).filter(function(l){return numPart(l.code)===typedNum});if(hit.length)code=hit[0].code;else code='PA'+code}
+  hint=null;
+  var ls=linesOf(cur.o).filter(function(l){return l.code===code});
+  if(!ls.length){
+    hint={t:'bad',m:'O produto '+code+' NÃO faz parte do pedido '+cur.id+'. Confira o código digitado e o produto na sua mão.'};
+    store.addLog({type:'fora',op:operator,order:cur.id,read:code});
+    try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
+    tone(300,.25,0,'square');
+    render();return;
+  }
+  var pend=ls.filter(function(l){return (l.bip||0)<l.qty});
+  if(!pend.length){hint={t:'ok',m:'Todas as linhas de '+code+' deste pedido já foram conferidas.'};render();return}
+  if(pend.length===1){startLine(pend[0].k);return}
+  choices=pend.map(function(l){return l.k});step='escolher';render();
+}
+
+var ACTKEY='colagem-ativo', intOpen=false;
+/* lote só pelo leitor: digitação manual precisa da senha do supervisor (vale para o item atual) */
+var kt={n:0,first:0,last:0,max:0,enter:0}, manualOk={}, manualBy={}, manualAsk=false;
+function mKey(){return cur?cur.id+'|'+lk:''}
+function ktReset(){kt={n:0,first:0,last:0,max:0,enter:0}}
+function wasTyped(val){
+  if(!val)return false;
+  if(kt.n<String(val).length)return true;             /* colado ou preenchido sem teclas */
+  if(kt.n<2)return true;
+  if((kt.last-kt.first)/(kt.n-1)>60)return true;      /* média entre teclas: leitor ~5-30ms; pessoa 100ms+ */
+  if(kt.max>150)return true;                          /* qualquer pausa no meio = mão humana */
+  if(kt.enter&&kt.enter-kt.last>120)return true;      /* leitor manda o Enter na hora; pessoa demora pra apertar */
+  return false;
+}
+function startLine(k){
+  var l=cur.o.linhas[k];if(!l)return;
+  lk=k;live={bip:l.bip||0};intOpen=false;manualAsk=false;ktReset();
+  lsSet(ACTKEY,JSON.stringify({id:cur.id,k:k}));
+  step='colar';render();
+  var vs=valStatus(l);
+  if(vs&&!l.valOk){
+    doLock(vs.k,{expected:vs.k==='vencido'?'Lote dentro da validade':'Validade mínima de '+cfg.diasVal+' dias',
+      read:'Lote '+(mk(l.lote)||'—')+' · validade '+l.val+(vs.k==='vencido'?' · VENCIDO':' · vence em '+vs.days+' dia(s)')});
+  }
+}
+function clearAct(){lsSet(ACTKEY,null)}
+async function resumeAct(){
+  var a=null;try{a=JSON.parse(lsGet(ACTKEY)||'null')}catch(e){}
+  if(!a||!a.id)return;
+  await openOrder(a.id);
+  if(cur&&cur.o&&cur.o.linhas&&cur.o.linhas[a.k]&&(cur.o.linhas[a.k].bip||0)<cur.o.linhas[a.k].qty)startLine(a.k);
+  else clearAct();
+}
+async function interromper(){
+  var pin=($('#il-pin')||{}).value||'',mot=(($('#il-mot')||{}).value||'').trim();
+  if(!mot){toast('Informe o motivo.');return}
+  if(!(await checkSup(pin))){toast('Senha incorreta.');store.addLog({type:'pin_errado',op:operator,order:cur.id});return}
+  var a={u:gestorAtual};
+  var l=line();
+  store.addLog({type:'interrompido',op:operator,gestor:a.u,acao:mot,order:cur.id,code:l.code,product:l.desc,lote:l.lote||'',n:l.n,read:live.bip+' de '+l.qty+' bipadas'});
+  clearAct();intOpen=false;step='produto';lk=null;live=null;hint={t:'warn',m:'Item interrompido pelo supervisor.'};render();
+}
+
+/* gravação da contagem: fila que SOMA as bipagens (nunca perde nenhuma) e grava uma por vez */
+var wq={busy:false,list:[]};
+function queueInc(id,k,n,extra){
+  var j=null;for(var i=0;i<wq.list.length;i++){if(wq.list[i].id===id&&wq.list[i].k===k){j=wq.list[i];break}}
+  if(!j){j={id:id,k:k,inc:0,patch:{}};wq.list.push(j)}
+  j.inc+=n;Object.assign(j.patch,extra||{});flushQ();
+}
+function queueBip(id,k,patch){queueInc(id,k,0,patch)}
+function pendInc(id,k){var t=0;wq.list.forEach(function(j){if(j.id===id&&j.k===k)t+=j.inc});return t}
+var wqFail=0,wqTimer=null;
+function wqBanner(){
+  var b=$('#wqbar');if(!b){b=document.createElement('div');b.id='wqbar';b.setAttribute('role','alert');document.body.appendChild(b)}
+  var n=0;wq.list.forEach(function(j){n+=j.inc});
+  if(wqFail&&wq.list.length){b.hidden=false;b.textContent='⚠ NÃO GRAVOU: '+n+' bipada(s) ainda não foram salvas. Tentando de novo… Não feche esta tela.'}
+  else b.hidden=true;
+}
+function flushQ(){
+  if(wq.busy)return;
+  (async function loop(){
+    wq.busy=true;
+    while(wq.list.length){
+      var job=wq.list.shift();
+      try{await store.patchLine(job.id,job.k,job.patch,job.inc);if(wqFail){wqFail=0;wqBanner()}}
+      catch(e){
+        /* não perde a bipada: devolve pra fila e tenta de novo */
+        wq.list.unshift(job);wqFail++;wqBanner();
+        if(wqFail===1)toast('Erro ao gravar: '+errMsg(e));
+        wq.busy=false;clearTimeout(wqTimer);wqTimer=setTimeout(flushQ,3000);return;
+      }
+    }
+    wq.busy=false;
+  })();
+}
+window.addEventListener('beforeunload',function(e){if(wq.list.length||wq.busy){e.preventDefault();e.returnValue=''}});
+
+/* o que é a etiqueta bipada? */
+/* lote na tela: só os 2 últimos dígitos, para obrigar a bipar a etiqueta */
+function mk(lote){var s=String(lote||'');if(!s)return '';return s.length<=2?s:'••••'+s.slice(-2)}
+function matches(v,l){
+  if(!v||!l)return false;
+  var lote=norm(l.lote);
+  /* o código de barras da etiqueta é o LOTE (na tela ele aparece mascarado) */
+  return !!lote&&v===lote;
+}
+function whoIs(v){
+  var ls=linesOf(cur.o);
+  for(var i=0;i<ls.length;i++)if(ls[i].k!==lk&&ls[i].code!==line().code&&matches(v,ls[i]))return ls[i];
+  return null;
+}
+
+function scanUnit(raw){
+  var v=norm(raw);if(!v||!cur||step!=='colar'||lock)return;
+  var l=line();if(!l)return;
+  if(v===cur.id){toast('Isso é o código do pedido. Bipe a etiqueta colada no produto.');return}
+  var other=whoIs(v);
+  var ok=false;
+  if(norm(l.lote))ok=matches(v,l);
+  else ok=!other&&(l.semLoteOk===true);  /* sem lote: só depois da liberação do gestor */
+  if(!ok||other){
+    var readTxt=v+(other?'  →  '+other.desc+' · lote '+(mk(other.lote)||'—'):'  →  não corresponde a este produto/lote');
+    doLock('divergente',{
+      expected:l.desc+' · lote '+(mk(l.lote)||'sem lote')+' ('+l.code+')',
+      read:readTxt
+    });
+    return;
+  }
+  if(live.bip>=l.qty){
+    doLock('excesso',{expected:l.qty+' unidade(s) de '+l.desc,read:'Unidade a mais bipada ('+(live.bip+1)+'ª)'});
+    return;
+  }
+  addUnits(1,false);
+}
+function addUnits(n,manual){
+  var l=line();if(!l||!live)return;
+  n=Math.min(n,l.qty-live.bip);if(n<1)return;
+  live.bip+=n;bumpUn(n,operator);
+  var full=live.bip>=l.qty;
+  var patch={by:operator,t:Date.now()};
+  if(manual)patch.manual=true;
+  queueInc(cur.id,lk,n,patch);
+  if(full){
+    store.addLog({type:'ok',op:operator,order:cur.id,code:l.code,product:l.desc,lote:l.lote||'',qty:l.qty,n:l.n,refr:isRefrig(l)?1:0});
+    lastDone={desc:l.desc,lote:l.lote,qty:l.qty,n:l.n};clearAct();
+    /* atualiza a cópia local para saber se o pedido fechou */
+    if(cur.o&&cur.o.linhas&&cur.o.linhas[lk]){cur.o.linhas[lk]=Object.assign({},cur.o.linhas[lk],patch,{bip:live.bip})}
+    var st=orderStatus(cur.o);
+    if(st.complete){
+      (function(oid,tot,op){store.claimClose(oid).then(function(first){if(first)store.addLog({type:'pedido_ok',op:op,order:oid,itens:tot})})})(cur.id,st.total,operator);
+      lastOrder={id:cur.id,lotes:linesOf(cur.o).map(function(x){return norm(x.lote)}).filter(Boolean),ls:linesOf(cur.o)};
+      celebrate(cur.id,st.total);
+      return;
+    }
+    beepDone();
+    step='fim';render();
+  }else{
+    beepOk();updateCounter(true);
+  }
+}
+
+function manualAll(){
+  if(!cur||step!=='colar'||lock||!manualOk[mKey()])return;
+  var l=line();if(!l)return;
+  var v=norm(($('#ma-lote')||{}).value||''),n=parseInt(($('#ma-qtd')||{}).value,10),rest=l.qty-live.bip;
+  if(!v){toast('Digite o lote.');return}
+  if(rest<1){toast('Este item já está completo.');return}
+  if(!(n>=1)){toast('Informe quantas unidades.');return}
+  if(n>rest){n=rest;toast('Outra máquina já bipou parte deste item: lançadas só as '+rest+' que faltavam.')}
+  if(!(norm(l.lote)&&matches(v,l))){
+    doLock('divergente',{expected:l.desc+' · lote '+(mk(l.lote)||'sem lote')+' ('+l.code+')',read:v+'  →  lote digitado não corresponde a este produto'});
+    return;
+  }
+  store.addLog({type:'digitacao_lote',op:operator,gestor:manualBy[mKey()]||gestorAtual,order:cur.id,code:l.code,product:l.desc,lote:l.lote||'',qty:n,n:l.n});
+  addUnits(n,true);
+}
+function updateCounter(flash){
+  var l=line();if(!l||!live)return;
+  var c=$('#cnt');if(!c)return;
+  c.querySelector('b').textContent=live.bip;
+  var mq=$('#ma-qtd');if(mq){var rest=Math.max(0,l.qty-live.bip);mq.max=rest;if(mq.dataset.t!=='1'||(+mq.value||0)>rest)mq.value=rest}
+  if(flash){c.classList.remove('flash-ok');void c.offsetWidth;c.classList.add('flash-ok')}
+}
+
+var KIND={
+  divergente:['ATENÇÃO: COLAGEM DIVERGENTE DE ETIQUETA','CHAME O SUPERVISOR. A etiqueta colada é divergente do produto que está em sua mão. Retire a etiqueta errada e separe a unidade.'],
+  vencido:['ATENÇÃO: LOTE VENCIDO','CHAME O SUPERVISOR. A validade deste lote já passou. Não cole a etiqueta: separe a unidade.'],
+  vencendo:['ATENÇÃO: LOTE PERTO DO VENCIMENTO','CHAME O SUPERVISOR. Este lote vence antes do prazo mínimo definido. Só continue com a liberação do supervisor.'],
+  excesso:['ATENÇÃO: QUANTIDADE EXCEDIDA','CHAME O SUPERVISOR. Você bipou mais unidades do que o pedido pede para esta linha. Confira se colou etiqueta em produto a mais.']
+};
+function doLock(kind,info){
+  var l=info.ln||line();
+  lock={kind:kind,k:info.ln?'':lk,expected:info.expected,read:info.read,order:info.order||(cur?cur.id:''),code:l?l.code:'',n:l?l.n:'',op:operator,t:Date.now()};
+  lsSet(LOCKKEY,JSON.stringify(lock));lockErr='';
+  store.addLog({type:'bloqueio',kind:kind,op:operator,order:lock.order,code:lock.code,product:l?l.desc:'',lote:l?(l.lote||''):'',expected:info.expected,read:info.read,n:lock.n});
+  alarm();
+  renderLock();
+}
+var lockErr='';
+function renderLock(err){
+  if(arguments.length)lockErr=err||'';else err=lockErr;
+  var el=$('#lock');
+  if(!lock){el.hidden=true;el.innerHTML='';return}
+  var k=KIND[lock.kind]||KIND.divergente;
+  el.innerHTML='<div class="in"><h2>'+esc(k[0])+'</h2><p class="msg">'+esc(k[1])+'</p>'
+   +'<dl class="cmp"><div><dt>Pedido / linha</dt><dd>'+esc(lock.order)+' · linha '+esc(lock.n)+'</dd></div>'
+   +'<div><dt>Operador</dt><dd>'+esc(lock.op||'—')+'</dd></div>'
+   +'<div><dt>Esperado</dt><dd>'+esc(lock.expected)+'</dd></div>'
+   +'<div><dt>Bipado</dt><dd>'+esc(lock.read)+'</dd></div></dl>'
+   +'<form data-form="unlock"><b>Liberação do supervisor</b>'
+   +supField('g-pin')
+   +(err?'<p class="err">'+esc(err)+'</p>':'')
+   +'<button class="btn danger" type="submit">Liberar e continuar</button></form>'
+   +'<p style="opacity:.85;font-size:14px">'+esc(fmtT(lock.t))+' · Este bloqueio fica registrado na aba Ocorrências.</p></div>';
+  el.hidden=false;
+  setTimeout(function(){var i=$('#g-pin');if(i)i.focus()},50);
+}
+/* líderes: usuário + senha (guardada só como hash) ou PIN geral */
+/* senha padrão de fábrica: vale só até o supervisor cadastrar outra em Ajustes */
+var SUP_PADRAO=[7,3,9,4,1,8].join('');
+function usandoPadrao(){return !(cfg.gestores&&cfg.gestores.length)}
+function needPw(){return true}
+var gestorAtual='SUPERVISOR';
+/* devolve o NOME do gestor dono da senha ('' se errada). Com gestores cadastrados, só a senha pessoal de cada um vale. */
+async function checkSup(pw){
+  pw=String(pw||'');gestorAtual='SUPERVISOR';
+  var gs=cfg.gestores||[];
+  if(gs.length){
+    for(var i=0;i<gs.length;i++){
+      try{if(gs[i].h===await sha('g:'+gs[i].n+':'+pw)){gestorAtual=gs[i].n;return gs[i].n}}catch(e){}
+    }
+    return '';
+  }
+  /* ainda sem gestores: só serve para entrar em Ajustes e cadastrar o primeiro */
+  if(cfg.sup){try{return cfg.sup===await sha('sup:'+pw)?'SUPERVISOR':''}catch(e){return ''}}
+  if(cfg.pin)return pw===String(cfg.pin)?'SUPERVISOR':'';
+  return pw===SUP_PADRAO?'SUPERVISOR':'';
+}
+function supField(id){
+  return needPw()?'<label class="fld"><span>Senha do gestor</span><input id="'+id+'" type="password" inputmode="numeric" autocomplete="off" required></label>'
+    :'<div class="note warn">Nenhuma senha de supervisor cadastrada. Cadastre em Ajustes: sem ela, qualquer um libera.</div>';
+}
+async function sha(s){
+  var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('');
+}
+async function checkAuth(nome,pw){
+  var u=String(nome||'').trim().toUpperCase();
+  var ls=cfg.lideres||[];
+  for(var i=0;i<ls.length;i++){
+    if(ls[i].u===u){try{if(ls[i].h===await sha(u+':'+pw))return {ok:true,u:u,lider:true}}catch(e){}}
+  }
+  if(cfg.pin&&pw===String(cfg.pin))return {ok:true,u:u};
+  if(!needPw())return {ok:true,u:u};
+  return {ok:false};
+}
+async function unlock(){
+  var pin=$('#g-pin')?$('#g-pin').value:'';
+  if(!(await checkSup(pin))){renderLock('Senha incorreta.');store.addLog({type:'pin_errado',op:operator,order:lock.order});return}
+  if((lock.kind==='vencido'||lock.kind==='vencendo')&&cur&&lock.k&&cur.o&&cur.o.linhas[lock.k]){
+    cur.o.linhas[lock.k].valOk=true;queueBip(cur.id,lock.k,{valOk:true});
+  }
+  store.addLog({type:'liberacao',op:lock.op,gestor:gestorAtual,acao:(lock.kind==='vencido'||lock.kind==='vencendo')?'Validade liberada pelo supervisor':'Liberado com a senha do supervisor',order:lock.order,code:lock.code,kind:lock.kind,n:lock.n});
+  lock=null;lsSet(LOCKKEY,null);renderLock('');
+  render();
+}
+
+async function releaseManual(){
+  var pin=($('#mn-pin')||{}).value||'';
+  if(!(await checkSup(pin))){toast('Senha incorreta.');store.addLog({type:'pin_errado',op:operator,order:cur?cur.id:''});return}
+  manualOk[mKey()]=true;manualBy[mKey()]=gestorAtual;manualAsk=false;
+  var l=line();
+  store.addLog({type:'digitacao_liberada',op:operator,gestor:gestorAtual,order:cur.id,code:l?l.code:'',product:l?l.desc:'',lote:l?(l.lote||''):'',n:l?l.n:''});
+  hint={t:'ok',m:'Digitação do lote liberada pelo supervisor para este item. Digite o lote e confirme.'};
+  render();
+}
+async function releaseNoLote(){
+  var pin=($('#sl-pin')||{}).value||'',nome='SUPERVISOR';
+  if(!(await checkSup(pin))){toast('Senha incorreta.');return}
+  nome=gestorAtual;
+  var l=line();
+  cur.o.linhas[lk].semLoteOk=true;
+  queueBip(cur.id,lk,{semLoteOk:true,semLoteBy:nome});
+  store.addLog({type:'sem_lote',op:operator,gestor:nome,order:cur.id,code:l.code,product:l.desc,n:l.n});
+  render();
+}
+
+
+/* ---------------- login dos operadores (Firebase Authentication) ---------------- */
+function u2email(u){return String(u||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9._-]/g,'')+DOM}
+function email2u(e){return String(e||'').split('@')[0].toUpperCase()}
+var lastU='';
+function vLogin(){
+  return '<div class="card" style="max-width:460px;margin:0 auto;width:100%"><h2>Entrar</h2>'
+   +'<p class="sub">Cada operador entra com o próprio usuário e senha. Tudo o que você bipar fica registrado no seu nome.</p>'
+   +(dbErr?'<div class="note bad">'+esc(dbErr)+'</div>':'')
+   +'<form data-form="login" style="display:flex;flex-direction:column;gap:10px">'
+   +'<label class="fld"><span>Usuário</span><input id="li-u" autocomplete="username" autocapitalize="characters" maxlength="40" placeholder="Ex.: JOAO.SILVA" value="'+esc(lastU)+'"></label>'
+   +'<label class="fld"><span>Senha</span><input id="li-p" type="password" autocomplete="current-password" maxlength="40"></label>'
+   +'<button class="btn" type="submit">Entrar</button></form>'
+   +'<p class="sub">Esqueceu a senha ou ainda não tem usuário? Fale com o supervisor.</p></div>';
+}
+async function doLogin(){
+  var u=$('#li-u').value.trim(),p=$('#li-p').value;lastU=u;
+  if(!u||!p){toast('Informe usuário e senha.');return}
+  dbErr='';
+  try{await AUTH.signInWithEmailAndPassword(u2email(u),p)}
+  catch(e){
+    var c=String((e&&e.code)||'');
+    dbErr=/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.'
+      :/too-many-requests/.test(c)?'Muitas tentativas. Aguarde alguns minutos.'
+      :/network/.test(c)?'Sem internet. Verifique a conexão.'
+      :/operation-not-allowed/.test(c)?'O login por e-mail/senha não está ativado no Firebase (Authentication > Método de login).'
+      :'Não consegui entrar ('+c+').';
+    render();
+  }
+}
+function doLogout(){
+  monUser=null;try{sessionStorage.removeItem(MONKEY)}catch(e){}
+  clearAct();
+  if(AUTH)AUTH.signOut().then(function(){location.reload()},function(){location.reload()});
+}
+/* primeiro acesso: quem entra quando ainda não há lista de operadores vira o primeiro da lista */
+var bootDone=false;
+function bootstrapOps(){
+  if(bootDone||mode!=='db'||!authUser||!cfgLoaded)return;
+  if(cfg.emails.length){bootDone=true;return}
+  bootDone=true;
+  var em=String(authUser.email||'').toLowerCase();
+  store.setCfg({ops:[{u:email2u(em),email:em,ativo:true}],emails:[em]}).catch(function(){});
+}
+async function addOperador(){
+  var u=$('#o-u').value.trim().toUpperCase(),p=$('#o-p').value;
+  var em=u2email(u);
+  if(em.length<=DOM.length+1){toast('Informe o usuário (letras, números, ponto).');return}
+  if(p.length<6){toast('A senha do operador precisa ter pelo menos 6 caracteres.');return}
+  var ex=cfg.ops.filter(function(o){return o.email===em})[0];
+  if(ex&&ex.ativo){toast('Esse operador já está cadastrado.');return}
+  var btn=$('#o-btn');if(btn)btn.disabled=true;
+  try{
+    if(!ex){
+      var sec=firebase.apps.filter(function(a){return a.name==='cad'})[0]||firebase.initializeApp(window.FIREBASE_CONFIG,'cad');
+      var sa=sec.auth();
+      try{await sa.setPersistence(firebase.auth.Auth.Persistence.NONE)}catch(e){}
+      var r=await sa.createUserWithEmailAndPassword(em,p);
+      try{await r.user.updateProfile({displayName:u})}catch(e){}
+      try{await sa.signOut()}catch(e){}
+    }
+    var ops=cfg.ops.filter(function(o){return o.email!==em}).concat([{u:email2u(em),email:em,ativo:true}]);
+    await store.setCfg({ops:ops,emails:ops.filter(function(o){return o.ativo}).map(function(o){return o.email})});
+    toast(ex?'Operador reativado':'Operador '+email2u(em)+' criado');
+  }catch(e){
+    var c=String((e&&e.code)||'');
+    toast(/email-already-in-use/.test(c)?'Esse usuário já existe no Firebase. Use outro nome (ex.: '+u+'2).'
+      :/weak-password/.test(c)?'Senha fraca. Use pelo menos 6 caracteres.'
+      :/operation-not-allowed/.test(c)?'Ative o login por e-mail/senha no Firebase (Authentication).'
+      :errMsg(e));
+  }
+  if(btn)btn.disabled=false;
+}
+function toggleOperador(em){
+  var me=String(authUser&&authUser.email||'').toLowerCase();
+  if(em===me){toast('Você não pode desativar o próprio usuário.');return}
+  var ops=cfg.ops.map(function(o){return o.email===em?Object.assign({},o,{ativo:!o.ativo}):o});
+  store.setCfg({ops:ops,emails:ops.filter(function(o){return o.ativo}).map(function(o){return o.email})})
+    .then(function(){toast('Operador atualizado')},function(e){toast(errMsg(e))});
+}
+
+/* ---------------- validade ---------------- */
+function valDate(v){var m=String(v||'').match(/^(\d{1,2})\/(\d{4})$/);if(!m)return null;return new Date(+m[2],+m[1],0,23,59,59)}
+function valStatus(l){
+  var d=valDate(l&&l.val);if(!d)return null;
+  var days=Math.floor((d.getTime()-Date.now())/864e5);
+  if(days<0)return {k:'vencido',days:days};
+  var min=Number(cfg.diasVal)||0;
+  if(min>0&&days<min)return {k:'vencendo',days:days};
+  return null;
+}
+
+/* ---------------- limpeza automática ---------------- */
+function doneAt(o){var t=0;linesOf(o).forEach(function(l){if((l.t||0)>t)t=l.t});return t||o.up||0}
+function dayKey(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function cleanList(){
+  var now=Date.now(),a=(Number(cfg.limpaDias)||3)*864e5,b=(Number(cfg.limpaAband)||5)*864e5,c=[],ab=[];
+  orders.forEach(function(o){
+    var st=orderStatus(o);
+    if(st.complete){if(doneAt(o)<now-a)c.push(o.id)}
+    else if((o.up||0)<now-b)ab.push(o.id);
+  });
+  return {concl:c,aband:ab};
+}
+var cleaning=false;
+async function runClean(manual){
+  if(cleaning)return;cleaning=true;
+  var cl=cleanList(),ids=cl.concl.concat(cl.aband);
+  try{
+    if(mode==='db'){
+      for(var i=0;i<ids.length;i+=400){var bt=DB.batch();ids.slice(i,i+400).forEach(function(id){bt.delete(DB.doc('pedidos/'+sid(id)))});await bt.commit()}
+    }else{ids.forEach(function(id){delete L.pedidos[id]});lSave();refreshLocal()}
+    var velhos=0,logsv=0;
+    if(mode==='db'){ /* varre o banco inteiro: pedidos parados e histórico antigo que a tela nem carrega mais */
+      var lim=Date.now()-(Number(cfg.limpaAband)||5)*864e5;
+      for(var r=0;r<25;r++){var sn=await DB.collection('pedidos').where('up','<',lim).limit(400).get();if(sn.empty)break;var b1=DB.batch();sn.docs.forEach(function(d){b1.delete(d.ref)});await b1.commit();velhos+=sn.size;if(sn.size<400)break}
+      var lim2=Date.now()-30*864e5;
+      for(var r2=0;r2<25;r2++){var sl=await DB.collection('log').where('t','<',lim2).limit(400).get();if(sl.empty)break;var b2=DB.batch();sl.docs.forEach(function(d){b2.delete(d.ref)});await b2.commit();logsv+=sl.size;if(sl.size<400)break}
+    }
+    if(ids.length||velhos)store.addLog({type:'limpeza',op:operator||'automático',qtd:ids.length+velhos,concl:cl.concl.length,aband:cl.aband.length+velhos});
+    if(manual)toast((ids.length+velhos)||logsv?(ids.length+velhos)+' pedido(s) e '+logsv+' registro(s) de histórico antigos removidos':'Nada para limpar');
+  }catch(e){if(manual)toast(errMsg(e))}
+  cleaning=false;
+}
+function maybeClean(){
+  if(!ordersLoaded||!cfgLoaded||cleaning)return;
+  if(mode==='db'&&USE_LOGIN&&!authUser)return;
+  var k=dayKey();if(cfg.lastClean===k)return;
+  cfg.lastClean=k;
+  store.setCfg({lastClean:k}).then(function(){runClean(false)},function(){});
+}
+
+/* ---------------- telas ---------------- */
+function scanForm(id,label,ph,btn){
+  return '<form data-form="'+id+'" class="scan"><label class="lbl" for="scan">'+label+'</label><div class="row">'
+   +'<input id="scan" name="scan" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="'+esc(ph)+'">'
+   +'<button class="btn" type="submit">'+(btn||'OK')+'</button></div></form>';
+}
+function stepsBar(i){
+  var s=['Bipar pedido','Digitar código','Ver etiqueta e colar','Bipar unidades'];
+  return '<ol class="steps">'+s.map(function(x,k){return '<li class="'+(k<i?'done':k===i?'cur':'')+'">'+(k+1)+'. '+x+'</li>'}).join('')+'</ol>';
+}
+function hintBox(){return hint?'<div class="note '+hint.t+'">'+esc(hint.m)+'</div>':''}
+function orderHead(){
+  var o=cur.o,st=orderStatus(o);
+  return '<div class="row2"><div class="ohead"><span class="lbl">Pedido</span><b>'+esc(cur.id)+'</b><span class="chip '+(st.complete?'ok':'')+'">'+st.done+'/'+st.total+' itens conferidos</span></div>'
+   +(step==='colar'?'':'<button class="btn ghost sm" data-act="close">Trocar pedido</button>')+'</div>'
+   +(o.obs?'<div class="obs"><span class="lbl">Observação</span><b>'+esc(o.obs)+'</b></div>':'');
+}
+function rcode(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^PA/,'')}
+function isRefrig(l){ /* a lista aceita códigos (PA04050003) ou palavras da descrição (TIRZEPATIDA, LATANOPROST) */
+  if(!l)return false;var c=rcode(l.code),d=String(l.desc||'').toUpperCase();
+  return String(cfg.refrig||'').split(/[,;]+/).some(function(x){x=x.trim().toUpperCase();if(!x)return false;
+    if(/\d/.test(x))return c&&rcode(x)===c;return d.indexOf(x)>=0})}
+var REFTAG='<span class="chip cold">❄ REFRIGERADO</span>';
+function lineRow(l,asBtn){
+  var d=(l.bip||0)>=l.qty;
+  var inner='<span class="n">Item<br>'+l.n+'</span><div><strong>'+esc(l.desc||'Descrição não cadastrada')+'</strong>'
+    +(l.pac?'<span class="pacn">Paciente: '+esc(l.pac)+'</span>':'')
+    +'<small><span class="mono">'+esc(l.code)+'</span> · lote '+esc(mk(l.lote)||'SEM LOTE')+'</small>'+(isRefrig(l)?REFTAG:'')+'</div>'
+    +(d?'<span class="chip ok">Conferido</span>':(l.bip||0)>0?'<span class="chip warn">Em andamento</span>':'<span class="chip">Pendente</span>');
+  return asBtn?'<li><button class="ln" data-act="pick" data-k="'+esc(l.k)+'">'+inner+'</button></li>'
+              :'<li class="ln '+(d?'done':'')+'">'+inner+'</li>';
+}
+
+function vConferir(){
+  if(mode==='connecting')return '<div class="card"><p class="empty">Conectando à base de pedidos…</p></div>';
+  var h='';
+  if(RO)h+='<div class="note warn">Você tem acesso só para visualizar. Para conferir, peça acesso de Colaborador.</div>';
+  else if(!operator)h+='<div class="note warn">Informe seu nome ou matrícula no campo Operador, no topo, antes de começar.</div>';
+  if(!cur||step==='pedido'){
+    var ts=todayStats();
+    var jd=justDone;justDone=false;
+    return h+'<div class="card '+(jd?'novo-in':'')+'">'+stepsBar(0)
+      +'<p class="big-step">'+(jd?'Inicie aqui um novo pedido':'Bipe o código de barras do pedido')+'</p>'
+      +'<p class="sub">É o código de barras no canto superior esquerdo da folha do pedido, abaixo do número.</p>'
+      +hintBox()+'<div class="'+(jd?'pulse':'')+'">'+scanForm('pedido','Número do pedido','Bipe ou digite o nº do pedido','Abrir')+'</div></div>'
+      +'<div class="card"><h3>Pedidos conferidos hoje</h3><div class="tiles">'
+      +'<div class="tile okn"><b>'+ts.pedMe+'</b><span>por você'+(operator?' ('+esc(operator)+')':'')+'</span></div>'
+      +'<div class="tile"><b>'+ts.ped+'</b><span>pela equipe</span></div>'
+      +'<div class="tile"><b>'+ts.itensMe+'</b><span>itens seus</span></div>'
+      +'<div class="tile"><b>'+ts.itens+'</b><span>itens da equipe</span></div></div></div>';
+  }
+  if(!cur.o)return h+'<div class="card"><p class="empty">Pedido removido da base.</p><button class="btn" data-act="close">Voltar</button></div>';
+  var ls=linesOf(cur.o);
+  if(step==='produto'){
+    var st=orderStatus(cur.o);
+    return h+'<div class="card">'+orderHead()+stepsBar(1)
+      +(st.complete?'<div class="good"><h2>PEDIDO CONCLUÍDO</h2><p>Todos os itens foram colados e bipados.</p><button class="btn" data-act="close">Iniciar novo pedido</button></div>'
+        :'<p class="big-step">Digite o código do produto que está na sua mão</p>'+hintBox()+scanForm('produto','Código do produto (só os números)','Ex.: 04050010','Ver etiqueta'))
+      +'<ul class="lines">'+ls.map(function(l){return lineRow(l,false)}).join('')+'</ul></div>';
+  }
+  if(step==='escolher'){
+    var c=choices.map(function(k){var x=cur.o.linhas[k];return x?Object.assign({k:k},x):null}).filter(Boolean);
+    return h+'<div class="card">'+orderHead()+stepsBar(1)
+      +'<p class="big-step">Este produto aparece em '+c.length+' itens do pedido</p>'
+      +(c.some(function(x){return x.pac})
+        ?'<p>Cada item é uma etiqueta diferente (paciente diferente). Escolha o item <b>cujo paciente é o da etiqueta que você vai colar</b>.</p>'
+        :'<p>Cada item é uma etiqueta diferente (paciente diferente). Siga a <b>ordem da folha do pedido</b>: o primeiro item da lista é a primeira linha desse produto na folha, e assim por diante.</p>')
+      +'<ul class="lines">'+c.map(function(l){return lineRow(l,true)}).join('')+'</ul>'
+      +'<button class="btn ghost" data-act="back">Voltar</button></div>';
+  }
+  if(step==='colar'){
+    var l=line();
+    var semLote=!norm(l.lote);
+    var pct=Math.min(100,Math.round(live.bip*100/Math.max(1,l.qty)));
+    var allL=linesOf(cur.o);
+    var lab='<div class="rot" aria-label="Modelo da etiqueta a colar">'
+      +'<div class="rbar">Conferência de colagem</div>'
+      +'<div class="top"><span>Item '+l.n+' de '+allL.length+'</span><span>Pedido '+esc(cur.id)+'</span></div>'
+      +'<div class="ttl">'+esc(l.desc||l.code)+'</div>'+(isRefrig(l)?'<div class="coldbar">❄ PRODUTO REFRIGERADO · mantenha na geladeira (2 a 8 °C)</div>':'')
+      +'<div class="sub2">Cód. <span class="mono">'+esc(l.code)+'</span> · '+l.qty+' unidade'+(l.qty>1?'s':'')+'</div>'
+      +'<div class="gr">'
+        +'<div><span>Paciente</span><b>'+esc(l.pac||'—')+'</b></div>'
+        +(semLote?'<div><span>Lote</span><b class="nolote">SEM LOTE</b></div>':'<div class="lt"><span>Lote (final)</span><b>'+esc(mk(l.lote))+'</b></div>')
+        +'<div><span>Validade</span><b>'+esc(l.val||'—')+'</b></div>'
+      +'</div>'
+      +'<div class="ft"><span>ROT-'+esc(cur.id)+'-'+l.n+'-'+esc(l.code)+'</span><span>STIN PHARMA</span></div></div>';
+    var side='<div class="side"><div id="cnt" class="counter"><b>'+live.bip+'</b><span>unidades bipadas</span></div>'
+      +'<div class="note warn">Bipe <b>todas</b> as unidades. O app avisa quando o item estiver completo. Só então você passa para o próximo.</div>'
+      +'<div class="note info">O nome na etiqueta pode estar escrito um pouco diferente. O lote aparece só com o <b>final</b>: confira os 2 últimos dígitos na etiqueta e <b>bipe</b>. O leitor confere o lote inteiro.'+(l.pac?' Confira também o <b>PACIENTE</b> (igual à folha do pedido).':'')+'</div></div>';
+    var body;
+    if(semLote&&!l.semLoteOk){
+      body='<div class="note bad">Esta linha está sem lote no sistema. Não cole a etiqueta: chame o supervisor para liberar.</div>'
+        +'<form data-form="semlote" class="card" style="padding:12px"><div class="grid2">'+supField('sl-pin')+'</div>'
+        +'<button class="btn" type="submit">Liberar linha sem lote</button></form>';
+    }else{
+      var mok=!!manualOk[mKey()];
+      body='<p><b>Produto e lote conferem.</b> Cole esta etiqueta na unidade e bipe a etiqueta colada com o leitor. Repita em cada unidade.</p>'
+        +hintBox()
+        +(manualAsk&&!mok
+          ?'<form data-form="manual" class="manual"><b>Digitação manual do lote bloqueada</b>'
+            +'<p class="sub">O lote só entra pelo leitor. Se a etiqueta não ler, o supervisor libera a digitação para este item.</p>'
+            +'<div class="grid2">'+supField('mn-pin')+'</div>'
+            +'<div class="row2"><button class="btn" type="submit">Liberar digitação</button><button class="btn ghost" type="button" data-act="mancancel">Voltar a bipar</button></div></form>'
+          :scanForm('unidade',mok?'Bipe ou digite o lote (digitação liberada)':'Bipe a etiqueta colada (só leitor)',mok?'Bipe ou digite o lote':'Bipe aqui','Bipar')
+            +(mok?'<span class="chip warn" style="align-self:flex-start">Digitação liberada por '+esc(manualBy[mKey()]||'gestor')+'</span>'
+              +'<form data-form="manualall" class="manual"><b>Lançar várias unidades de uma vez</b>'
+              +'<p class="sub">Digite o lote <b>uma vez</b> e informe quantas unidades são. Faltam <b>'+(l.qty-live.bip)+'</b> neste item. Fica registrado em nome de '+esc(manualBy[mKey()]||'gestor')+'.</p>'
+              +'<div class="grid2"><label class="fld"><span>Lote (inteiro)</span><input id="ma-lote" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>'
+              +'<label class="fld"><span>Unidades</span><input id="ma-qtd" oninput="this.dataset.t=1" type="number" min="1" max="'+(l.qty-live.bip)+'" value="'+(l.qty-live.bip)+'" inputmode="numeric"></label></div>'
+              +'<button class="btn" type="submit">Lançar unidades</button></form>':''));
+    }
+    var intr=intOpen
+      ?'<form data-form="interromper" class="card" style="padding:12px"><b>Interromper item (supervisor)</b>'
+        +'<div class="grid2">'+supField('il-pin')+'</div>'
+        +'<label class="fld"><span>Motivo</span><input id="il-mot" autocomplete="off" maxlength="120" placeholder="Ex.: falta de estoque"></label>'
+        +'<div class="row2"><button class="btn" type="submit">Interromper</button><button class="btn ghost" type="button" data-act="intclose">Cancelar</button></div></form>'
+      :'<button class="btn ghost sm" data-act="intopen" style="align-self:flex-start">Interromper item (supervisor)</button>';
+    return h+'<div class="card">'+orderHead()+stepsBar(semLote&&!l.semLoteOk?2:3)
+      +'<div class="lab-wrap">'+lab+side+'</div>'+body+intr+'</div>';
+  }
+  if(step==='fim'){
+    return h+'<div class="card">'+orderHead()
+      +'<div class="good item-ok"><h2>ITEM CONCLUÍDO</h2><p><b>'+esc(lastDone.desc)+'</b> · lote '+esc(mk(lastDone.lote)||'—')+' (item '+lastDone.n+')</p>'
+      +'<p class="big-step">Inicie um novo item do pedido</p>'
+      +'<p class="sub">A quantidade deste item fechou. Se sobrou unidade com esta etiqueta na sua mão, ela está a mais: separe e chame o líder.</p></div>'
+      +hintBox()+scanForm('produto','Código do próximo produto (só os números)','Ex.: 04050010','Ver etiqueta')
+      +'<ul class="lines">'+ls.map(function(l){return lineRow(l,false)}).join('')+'</ul></div>';
+  }
+  return h;
+}
+
+/* ---------------- importar ---------------- */
+var imp=null; /* {name, orders:{id:[lines]}, stats, diff, running, done, err} */
+function vImportar(){
+  var h='<div class="card"><h2>Importar pedidos do dia</h2>'
+   +'<p class="sub">Relatório SC9 do Protheus: <b>Pedido, Item, Produto, Qt Liberada, Lote e Observação</b> (as outras colunas são ignoradas). A descrição vem do catálogo de produtos. Pedidos novos são incluídos; pedidos que mudaram são substituídos, mantendo o que já foi bipado.</p>';
+  if(RO)return h+'<div class="note warn">Acesso só para visualizar. Para importar, peça acesso de Colaborador.</div></div>';
+  h+='<label class="drop" id="drop"><b>Arraste a planilha aqui</b><span class="sub">ou toque para escolher (.xlsx, .xls ou .csv)</span>'
+   +'<input id="file" type="file" accept=".xlsx,.xls,.csv" style="max-width:320px"></label>';
+  if(imp&&imp.err)h+='<div class="note bad">'+esc(imp.err)+'</div>';
+  if(imp&&imp.reading)h+='<p class="empty">Lendo '+esc(imp.name)+'…</p>';
+  if(imp&&imp.stats){
+    var s=imp.stats;
+    h+='<div class="tiles"><div class="tile"><b>'+s.pedidos+'</b><span>pedidos</span></div><div class="tile"><b>'+s.linhas+'</b><span>linhas</span></div>'
+      +'<div class="tile '+(s.semLote?'badn':'')+'"><b>'+s.semLote+'</b><span>linhas sem lote</span></div>'
+      +'<div class="tile '+(s.semDesc?'badn':'')+'"><b>'+s.semDesc+'</b><span>sem descrição no catálogo</span></div>'
+      +'<div class="tile"><b>'+s.ignoradas+'</b><span>linhas ignoradas ('+esc(cfg.ignorar||'—')+')</span></div>'
+      +'<div class="tile '+(s.venc?'badn':'')+'"><b>'+(s.venc||0)+'</b><span>linhas com lote vencido</span></div>'
+      +'<div class="tile '+(s.vencendo?'badn':'')+'"><b>'+(s.vencendo||0)+'</b><span>vencem em menos de '+esc(cfg.diasVal)+' dias</span></div></div>';
+    if(imp.diff)h+='<p><b>'+imp.diff.novos+'</b> novos · <b>'+imp.diff.alterados+'</b> alterados · <b>'+imp.diff.iguais+'</b> sem alteração'+(imp.diff.iniciados?' · <span class="chip warn">'+imp.diff.iniciados+' alterados já tinham bipagem (contagem mantida)</span>':'')+'</p>';
+    else h+='<p class="empty">Comparando com a base…</p>';
+    if(imp.running||imp.done){
+      var pct=Math.round(imp.prog*100/Math.max(1,imp.todo));
+      h+='<div class="prog"><i style="width:'+pct+'%"></i></div><p>'+(imp.done?'<b>Pronto.</b> '+imp.todo+' pedido(s) gravados. Já pode conferir.':'Gravando '+imp.prog+' de '+imp.todo+'…')+'</p>';
+    }
+    if(imp.diff&&!imp.running&&!imp.done){
+      var n=imp.diff.novos+imp.diff.alterados;
+      h+=(n?'<div class="note warn"><b>A planilha foi lida, mas ainda não foi gravada.</b> Clique no botão abaixo para salvar os pedidos na base.</div>':'<div class="note info">Nada novo: todos os pedidos desta planilha já estão na base, sem alteração.</div>')
+        +'<div class="row2"><button class="btn" data-act="gravar"'+(n?'':' disabled')+'>Gravar '+n+' pedido(s) na base</button><button class="btn ghost" data-act="limparimp">Cancelar</button></div>';
+    }
+    if(imp.done)h+='<button class="btn ghost" data-act="limparimp" style="align-self:flex-start">Importar outra planilha</button>';
+    h+='<div class="tbl"><table><thead><tr><th>Pedido</th>'+(s.temItem?'<th>Item</th>':'')+'<th>Código</th><th>Descrição</th><th class="num">Qtd</th><th>Lote</th>'+(s.temPac?'<th>Paciente</th>':'')+(s.temObs?'<th>Observação</th>':'')+'</tr></thead><tbody>'
+      +imp.preview.map(function(r){return '<tr><td>'+esc(r.id)+'</td>'+(s.temItem?'<td class="num">'+esc(r.item==null?'—':r.item)+'</td>':'')+'<td class="mono">'+esc(r.code)+'</td><td>'+esc(r.desc||'— sem descrição —')+'</td><td class="num">'+r.qty+'</td><td class="mono">'+esc(mk(r.lote)||'—')+'</td>'+(s.temPac?'<td>'+esc(r.pac)+'</td>':'')+(s.temObs?'<td>'+esc(r.obs)+'</td>':'')+'</tr>'}).join('')
+      +'</tbody></table></div><p class="sub">Prévia: primeiras '+imp.preview.length+' linhas.</p>';
+  }
+  return h+'</div>';
+}
+
+function findHeader(rows){
+  function n(v){return String(v==null?'':v).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()}
+  for(var i=0;i<Math.min(rows.length,30);i++){
+    var r=(rows[i]||[]).map(n);
+    var map={};
+    r.forEach(function(c,j){
+      if(!c)return;
+      if(map.pac==null&&/pacien/.test(c))map.pac=j;
+      else if(map.lote==null&&/^lote/.test(c))map.lote=j;
+      else if(map.val==null&&/valid/.test(c))map.val=j;
+      else if(map.desc==null&&/descr/.test(c))map.desc=j;
+      else if(map.obs==null&&/observ/.test(c))map.obs=j;
+      else if(map.item==null&&/^item$/.test(c))map.item=j;
+      else if(map.qty==null&&/quant|qtd|^qt\b|^qt /.test(c))map.qty=j;
+      else if(map.id==null&&/pedido|^num/.test(c))map.id=j;
+      else if(map.code==null&&/^produto|codigo|^cod/.test(c))map.code=j;
+    });
+    if(map.id!=null&&map.code!=null&&map.qty!=null)return {row:i,map:map};
+  }
+  return null;
+}
+function loteStr(v){
+  if(v==null||v==='')return '';
+  if(v instanceof Date)return '';
+  if(typeof v==='number')return String(Math.round(v));
+  return String(v).trim().toUpperCase();
+}
+function valStr(v){
+  if(v==null||v==='')return '';
+  if(v instanceof Date){return pad(v.getMonth()+1)+'/'+v.getFullYear()}
+  var s=String(v).trim(),m8=s.match(/^(20\d{2})(\d{2})(\d{2})$/);
+  if(m8)return m8[2]+'/'+m8[1];
+  var m1=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m1)return pad(+m1[2])+'/'+(m1[3].length===2?'20'+m1[3]:m1[3]);
+  return s.toUpperCase();
+}
+function parseRows(rows){
+  var hd=findHeader(rows);
+  if(!hd)throw new Error('Não encontrei o cabeçalho. A planilha precisa ter colunas de Num. Pedido, Produto e Quantidade.');
+  var m=hd.map, ign=String(cfg.ignorar||'').toUpperCase().split(/[,; ]+/).filter(Boolean);
+  var venc=0, vencendo=0, byId={}, obsById={}, count=0, semLote=0, semDesc=0, ignoradas=0, preview=[], novosCat={};
+  for(var i=hd.row+1;i<rows.length;i++){
+    var r=rows[i];if(!r)continue;
+    var id=norm(r[m.id]), code=norm(r[m.code]);
+    if(!id||!code)continue;
+    if(ign.some(function(p){return code.indexOf(p)===0})){ignoradas++;continue}
+    var qty=Number(String(r[m.qty]).replace(',','.'));if(!(qty>0))continue;
+    var dsc=m.desc!=null?String(r[m.desc]||'').trim():'';
+    if(dsc&&catalog[code]!==dsc)novosCat[code]=dsc;
+    if(!dsc)dsc=catalog[code]||'';
+    if(!dsc)semDesc++;
+    var item=m.item!=null?parseInt(r[m.item],10):NaN;
+    var ln={item:isNaN(item)?null:item,code:code,desc:dsc,qty:Math.round(qty),lote:m.lote!=null?loteStr(r[m.lote]):'',pac:m.pac!=null?String(r[m.pac]||'').trim():'',val:m.val!=null?valStr(r[m.val]):''};
+    if(!ln.lote)semLote++;
+    var vs0=valStatus(ln);if(vs0){if(vs0.k==='vencido')venc++;else vencendo++}
+    (byId[id]=byId[id]||[]).push(ln);count++;
+    if(m.obs!=null&&r[m.obs]!=null&&String(r[m.obs]).trim()&&!obsById[id])obsById[id]=String(r[m.obs]).trim();
+    if(preview.length<40)preview.push(Object.assign({id:id,obs:m.obs!=null?String(r[m.obs]||'').trim():''},ln));
+  }
+  var np=Object.keys(byId).length;
+  if(!np)throw new Error('Nenhuma linha de pedido encontrada na planilha.');
+  if(np>3000)throw new Error('Esta planilha tem '+np.toLocaleString('pt-BR')+' pedidos e parece ser um histórico. Suba só os pedidos do dia (até 3.000 pedidos por vez).');
+  /* itens duplicados no mesmo pedido (ex.: liberação parcial) perdem o nº do item para não sobrescrever */
+  Object.keys(byId).forEach(function(id){
+    var seen={},ls=byId[id];
+    if(ls.some(function(l){if(l.item==null||seen[l.item])return true;seen[l.item]=1;return false}))ls.forEach(function(l){l.item=null});
+  });
+  return {byId:byId,obsById:obsById,novosCat:novosCat,stats:{venc:venc,vencendo:vencendo,pedidos:np,linhas:count,semLote:semLote,semDesc:semDesc,ignoradas:ignoradas,temPac:m.pac!=null,temObs:m.obs!=null,temItem:m.item!=null},preview:preview};
+}
+function sigOf(lines,obs){return lines.map(function(l){return [l.item,l.code,l.qty,l.lote,l.pac,l.val||''].join('|')}).join('~')+'#'+(obs||'')}
+
+async function readFile(f){
+  imp={name:f.name,reading:true};render();
+  try{
+    if(typeof XLSX==='undefined')throw new Error('O leitor de planilhas não carregou. Recarregue a página.');
+    var buf=await f.arrayBuffer();
+    var wb=XLSX.read(buf,{type:'array',cellDates:true});
+    var rows=null;
+    for(var si=0;si<wb.SheetNames.length;si++){
+      var r0=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[si]],{header:1,raw:true,defval:null,blankrows:false});
+      if(findHeader(r0)){rows=r0;break}
+    }
+    if(!rows)rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null,blankrows:false});
+    var p=parseRows(rows);
+    imp={name:f.name,byId:p.byId,obsById:p.obsById,novosCat:p.novosCat,stats:p.stats,preview:p.preview,diff:null};
+    render();
+    await computeDiff();
+  }catch(e){imp={name:f.name,err:(e&&e.message)||'Não consegui ler a planilha.'};render()}
+}
+async function computeDiff(){
+  var ids=Object.keys(imp.byId), d={novos:0,alterados:0,iguais:0,iniciados:0}, plan=[];
+  var i=0, mem=null;
+  if(mode==='local'||(mode==='db'&&ordersLoaded&&orders.length<ORDLIM)){mem={};orders.forEach(function(o){mem[String(o.id)]=o})}
+  async function worker(){
+    while(i<ids.length){
+      var id=ids[i++], nl=imp.byId[id], old=null;
+      if(mem)old=mem[id]||null;else{try{old=await store.getOrder(id)}catch(e){old=null}}
+      var sig=sigOf(nl,imp.obsById[id]);
+      if(!old){d.novos++;plan.push({id:id,old:null})}
+      else if(old.sig!==sig){d.alterados++;if(orderStatus(old).started)d.iniciados++;plan.push({id:id,old:old})}
+      else d.iguais++;
+    }
+  }
+  await Promise.all([worker(),worker(),worker(),worker(),worker(),worker(),worker(),worker()]);
+  if(!imp||!imp.byId)return;
+  imp.diff=d;imp.plan=plan;render();
+}
+function buildOrder(id,nl,old){
+  var oldLines=old?linesOf(old):[];
+  var used={};
+  var linhas={};
+  nl.forEach(function(l,ix){
+    var n=l.item!=null?l.item:ix+1, o2={n:n,code:l.code,desc:l.desc,qty:l.qty,lote:l.lote,pac:l.pac,val:l.val||'',bip:0};
+    /* mantém a contagem de uma linha igual (mesmo código, lote e paciente) */
+    for(var j=0;j<oldLines.length;j++){
+      var ol=oldLines[j];
+      if(!used[ol.k]&&ol.code===l.code&&norm(ol.lote)===norm(l.lote)&&(ol.pac||'')===(l.pac||'')){
+        used[ol.k]=1;o2.bip=Math.min(ol.bip||0,l.qty);
+        if(ol.by)o2.by=ol.by;if(ol.t)o2.t=ol.t;if(ol.semLoteOk&&!l.lote){o2.semLoteOk=true;o2.semLoteBy=ol.semLoteBy||''}if(ol.valOk&&(ol.val||'')===(l.val||''))o2.valOk=true;
+        break;
+      }
+    }
+    linhas['l'+n]=o2;
+  });
+  return {id:id,sig:sigOf(nl,imp.obsById[id]),obs:imp.obsById[id]||'',up:Date.now(),upBy:operator||'',arquivo:imp.name||'',linhas:linhas};
+}
+async function gravar(){
+  if(!imp||!imp.plan||imp.running)return;
+  imp.running=true;imp.prog=0;imp.todo=imp.plan.length;render();
+  if(mode==='db'){
+    var CH=400;
+    for(var s0=0;s0<imp.plan.length;s0+=CH){
+      var bt=DB.batch(),part=imp.plan.slice(s0,s0+CH);
+      var chg=part.filter(function(p){return p.old});
+      for(var q0=0;q0<chg.length;q0+=25){
+        await Promise.all(chg.slice(q0,q0+25).map(function(p){return DB.doc('pedidos/'+sid(p.id)).get().then(function(sn){if(sn.exists)p.old=sn.data()},function(){})}));
+      }
+      part.forEach(function(p){bt.set(DB.doc('pedidos/'+sid(p.id)),buildOrder(p.id,imp.byId[p.id],p.old))});
+      try{await bt.commit()}
+      catch(e){imp.running=false;imp.err=errMsg(e)+' Gravados '+s0+' de '+imp.todo+'. Clique em Gravar de novo para continuar.';imp.plan=imp.plan.slice(s0);render();return}
+      imp.prog=Math.min(s0+CH,imp.todo);
+      var pb0=$('.prog i');if(pb0)pb0.style.width=Math.round(imp.prog*100/imp.todo)+'%';
+    }
+  }else for(var i=0;i<imp.plan.length;i++){
+    var p=imp.plan[i];
+    try{await store.setOrder(p.id,buildOrder(p.id,imp.byId[p.id],p.old))}
+    catch(e){imp.running=false;imp.err=errMsg(e)+' Parou no pedido '+p.id+'.';render();return}
+    imp.prog=i+1;
+    if(i%5===4||i===imp.plan.length-1){var pb=$('.prog i');if(pb)pb.style.width=Math.round(imp.prog*100/imp.todo)+'%'}
+  }
+  if(imp.novosCat&&Object.keys(imp.novosCat).length){
+    var nm={};for(var c in catalog)nm[c]=catalog[c];for(var c2 in imp.novosCat)nm[c2]=imp.novosCat[c2];
+    try{await store.setCat(nm)}catch(e){}
+  }
+  store.addLog({type:'import',op:operator,arquivo:imp.name,qtd:imp.todo});
+  imp.running=false;imp.done=true;imp.err=null;render();toast('Planilha importada');
+}
+
+/* ---------------- pedidos ---------------- */
+var filtro='';
+function vPedidos(){
+  var list=orders.filter(function(o){return !filtro||String(o.id).indexOf(filtro)>=0});
+  var concl=orders.filter(function(o){return orderStatus(o).complete}).length;
+  var h='<div class="card"><div class="row2"><h2>Pedidos na base</h2>'
+   +(CANEDIT?'<button class="btn ghost sm" data-act="delDone"'+(concl?'':' disabled')+'>Remover conferidos ('+concl+')</button>':'')+'</div>'
+   +'<input id="filtro" placeholder="Filtrar por nº do pedido" inputmode="numeric" value="'+esc(filtro)+'" autocomplete="off">'
+   +'<p class="sub">Mostrando os '+Math.min(list.length,200)+' importados mais recentes.</p>';
+  if(!list.length)h+='<p class="empty">Nenhum pedido na base. Importe a planilha do dia na aba Importar.</p>';
+  h+='<ul class="list">'+list.slice(0,200).map(function(o){
+    var st=orderStatus(o);
+    var chip=st.complete?'<span class="chip ok">Conferido</span>':st.started?'<span class="chip warn">Em andamento '+st.done+'/'+st.total+'</span>':'<span class="chip">Pendente · '+st.total+' linhas</span>';
+    return '<li><div class="row2"><b>Pedido '+esc(o.id)+'</b><span>'+chip+(CANEDIT?' <button class="btn ghost sm" data-act="delOrder" data-id="'+esc(o.id)+'">Excluir</button>':'')+'</span></div>'
+      +'<small>Importado '+esc(fmtT(o.up||0))+(o.upBy?' por '+esc(o.upBy):'')+'</small>'
+      +linesOf(o).map(function(l){return '<small>#'+l.n+' · '+esc(l.code)+' · '+esc(l.desc)+' · lote '+esc(CANEDIT?(l.lote||'SEM LOTE'):(mk(l.lote)||'SEM LOTE'))+' · '+(CANEDIT?(l.bip||0)+'/'+l.qty:((l.bip||0)>=l.qty?'conferido':'pendente'))+(l.pac?' · '+esc(l.pac):'')+'</small>'}).join('')+'</li>';
+  }).join('')+'</ul></div>';
+  return h;
+}
+
+/* ---------------- ocorrências ---------------- */
+var KL={divergente:'Etiqueta divergente',excesso:'Quantidade excedida',vencido:'Lote vencido',vencendo:'Lote perto do vencimento'};
+function vOcorr(){
+  var today=new Date().toDateString();
+  var hoje=logs.filter(function(e){return new Date(e.t).toDateString()===today});
+  var okL=hoje.filter(function(e){return e.type==='ok'});
+  var un=okL.reduce(function(a,e){return a+(e.qty||0)},0);
+  var bl=hoje.filter(function(e){return e.type==='bloqueio'}).length;
+  var fora=hoje.filter(function(e){return e.type==='fora'}).length;
+  var byOp={};
+  logs.filter(function(e){return e.type==='bloqueio'}).forEach(function(e){var k=e.op||'—';byOp[k]=(byOp[k]||0)+1});
+  var ops=Object.keys(byOp).sort(function(a,b){return byOp[b]-byOp[a]}).slice(0,6);
+  var ev=logs.filter(function(e){return e.type!=='import'}).slice(0,80);
+  var h='<div class="card"><h2>Hoje</h2><div class="tiles">'
+   +'<div class="tile okn"><b>'+okL.length+'</b><span>produtos conferidos</span></div>'
+   +'<div class="tile okn"><b>'+un+'</b><span>unidades bipadas</span></div>'
+   +'<div class="tile badn"><b>'+bl+'</b><span>erros de bipagem</span></div>'
+   +'</div></div>';
+  h+='<div class="card"><h3>Bloqueios por operador</h3>'+(ops.length?'<ul class="list">'+ops.map(function(k){return '<li class="row2"><span>'+esc(k)+'</span><b>'+byOp[k]+'×</b></li>'}).join('')+'</ul>':'<p class="empty">Nenhum bloqueio registrado.</p>')+'</div>';
+  h+='<div class="card"><div class="row2"><h3>Histórico</h3><button class="btn ghost sm" data-act="csv">Copiar CSV</button></div><div id="csvBox"></div>'
+   +(ev.length?'<ul class="list">'+ev.map(function(e){
+      var t;
+      if(e.type==='ok')t='<b style="color:var(--ok)">Conferido</b> · '+esc(e.product)+' · lote '+esc((CANEDIT?e.lote:mk(e.lote))||'—')+' · '+e.qty+' un.';
+      else if(e.type==='bloqueio')t='<b style="color:var(--bad)">BLOQUEIO: '+esc(KL[e.kind]||e.kind)+'</b> · '+esc(e.product);
+      else if(e.type==='liberacao')t='<b>Liberado por '+esc(e.gestor)+'</b> · '+esc(e.acao);
+      else if(e.type==='fora')t='<b style="color:var(--warn)">Código fora do pedido</b> · '+esc(e.read);
+      else if(e.type==='sem_lote')t='<b style="color:var(--warn)">Linha sem lote liberada</b> por '+esc(e.gestor)+' · '+esc(e.product);
+      else if(e.type==='pedido_ok')t='<b style="color:var(--ok)">PEDIDO CONCLUÍDO</b> · '+esc(e.itens)+' itens';
+      else if(e.type==='interrompido')t='<b style="color:var(--warn)">Item interrompido</b> por '+esc(e.gestor)+' · '+esc(e.product)+' · '+esc(e.read)+' · '+esc(e.acao);
+      else if(e.type==='limpeza')t='<b>Limpeza da base</b> · '+esc(e.qtd)+' pedido(s) removidos ('+esc(e.concl)+' concluídos, '+esc(e.aband)+' parados)';
+      else if(e.type==='pin_errado')t='<b style="color:var(--bad)">Senha do supervisor errada</b>';
+      else if(e.type==='digitacao_bloqueada')t='<b style="color:var(--warn)">Tentou digitar o lote</b> · '+esc(e.read);
+      else if(e.type==='digitacao_liberada')t='<b style="color:var(--warn)">Digitação do lote liberada</b> por '+esc(e.gestor||'gestor')+' · '+esc(e.product);
+      else if(e.type==='digitacao_lote')t='<b style="color:var(--warn)">Lote digitado em lote</b> · '+esc(e.qty)+' un. · '+esc(e.product)+' · liberado por '+esc(e.gestor||'gestor');
+      else t=esc(e.type);
+      return '<li><span>'+t+'</span><small>'+esc(fmtT(e.t))+' · pedido '+esc(e.order||'—')+(e.n?' linha '+esc(e.n):'')+' · '+esc(e.op||'—')+'</small>'
+        +(e.type==='bloqueio'?'<small>esperado: '+esc(e.expected)+'</small><small>bipado: '+esc(e.read)+'</small>':'')+'</li>';
+    }).join('')+'</ul>':'<p class="empty">Nenhum registro ainda.</p>')+'</div>';
+  return h;
+}
+function csvText(){
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  var rows=[['data_hora','tipo','motivo','operador','gestor','pedido','linha','codigo','produto','lote','qtd','esperado','bipado','acao']];
+  logs.slice().reverse().forEach(function(e){rows.push([fmtT(e.t),e.type,e.kind||'',e.op||'',e.gestor||'',e.order||'',e.n||'',e.code||'',e.product||'',e.lote||'',e.qty||'',e.expected||'',e.read||'',e.acao||''])});
+  return rows.map(function(r){return r.map(q).join(';')}).join('\n');
+}
+
+
+/* ---------------- resumo diário permanente (não é apagado pela limpeza) ---------------- */
+function dayKeyOf(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function bumpResumo(e){
+  var f=null;
+  if(e.type==='ok'){f={itens:1};if(e.refr)f.refr=1}
+  else if(e.type==='pedido_ok')f={ped:1};
+  else if(e.type==='bloqueio')f={erros:1};
+  if(!f)return;
+  var key=dayKeyOf(e.t),op=String(e.op||'—').trim().replace(/[\u0000-\u001f]/g,'').slice(0,40)||'—';
+  try{
+    if(mode==='db'){
+      var inc=firebase.firestore.FieldValue.increment,tot={dia:key,up:Date.now(),ops:{}},o={};
+      Object.keys(f).forEach(function(k){tot[k]=inc(f[k]);o[k]=inc(f[k])});
+      tot.ops[op]=o;
+      DB.doc('config/resumo-'+key).set(tot,{merge:true}).catch(resumoFalhou);
+    }else{
+      L.resumo=L.resumo||{};var r=L.resumo[key]=L.resumo[key]||{dia:key,itens:0,un:0,ped:0,erros:0,ops:{}};
+      var ro=r.ops[op]=r.ops[op]||{itens:0,un:0,ped:0,erros:0};
+      Object.keys(f).forEach(function(k){r[k]=(r[k]||0)+f[k];ro[k]=(ro[k]||0)+f[k]});lSave();
+    }
+  }catch(x){}
+}
+var pendUn={},unTimer=null;
+function bumpUn(n,op){
+  var key=dayKeyOf(Date.now())+'|'+(String(op||'—').trim().replace(/[\u0000-\u001f]/g,'').slice(0,40)||'—');
+  pendUn[key]=(pendUn[key]||0)+n;
+  if(mode!=='db'){flushUn();return}
+  clearTimeout(unTimer);unTimer=setTimeout(flushUn,4000);
+}
+function flushUn(){
+  var ks=Object.keys(pendUn);if(!ks.length)return;var cp=pendUn;pendUn={};
+  ks.forEach(function(k){
+    var d=k.split('|'),day=d[0],op=d[1],n=cp[k];
+    try{
+      if(mode==='db'){
+        var inc=firebase.firestore.FieldValue.increment,o={};o[op]={un:inc(n)};
+        DB.doc('config/resumo-'+day).set({dia:day,up:Date.now(),un:inc(n),ops:o},{merge:true}).catch(function(){pendUn[k]=(pendUn[k]||0)+n;resumoFalhou()});
+      }else{
+        L.resumo=L.resumo||{};var r=L.resumo[day]=L.resumo[day]||{dia:day,itens:0,un:0,ped:0,erros:0,ops:{}};
+        var ro=r.ops[op]=r.ops[op]||{itens:0,un:0,ped:0,erros:0};r.un=(r.un||0)+n;ro.un=(ro.un||0)+n;lSave();
+      }
+    }catch(e){}
+  });
+}
+window.addEventListener('pagehide',flushUn);document.addEventListener('visibilitychange',function(){if(document.hidden)flushUn()});
+var resumoAvisou=false;
+function resumoFalhou(){if(resumoAvisou)return;resumoAvisou=true;toast('Aviso: o resumo do Relatório não conseguiu gravar. Avise o gestor.')}
+var relData=null,relLoading=false,relErr='',relDe='',relAte='',relAt=0;
+async function loadRel(){
+  if(relLoading)return;relLoading=true;relErr='';
+  relAt=Date.now();
+  try{
+    var out=[];
+    if(mode==='db'){var sn=await DB.collection('config').get();sn.docs.forEach(function(d){if(String(d.id).indexOf('resumo-')===0)out.push(d.data())})}
+    else{Object.keys(L.resumo||{}).forEach(function(k){out.push(L.resumo[k])})}
+    out.sort(function(a,b){return String(a.dia).localeCompare(String(b.dia))});relData=out;
+  }catch(e){relErr=errMsg(e);relData=[]}
+  relLoading=false;if(tab==='relat')render();
+}
+function relRows(){
+  var n=new Date(),de=relDe||(n.getFullYear()+'-'+pad(n.getMonth()+1)+'-01'),ate=relAte||dayKeyOf(Date.now());
+  return {de:de,ate:ate,rows:(relData||[]).filter(function(r){return r.dia>=de&&r.dia<=ate})};
+}
+function vRelat(){
+  if(!CANEDIT&&!monUser)return supLoginCard('Relatório','Acesso do gestor. Entre com a sua senha de gestor.');
+  if(!relLoading&&(relData===null||Date.now()-relAt>60000))loadRel();
+  var R=relRows(),tot={ped:0,itens:0,un:0,erros:0,refr:0},byOp={};
+  R.rows.forEach(function(r){['ped','itens','un','erros','refr'].forEach(function(k){tot[k]+=r[k]||0});
+    Object.keys(r.ops||{}).forEach(function(o){var x=byOp[o]=byOp[o]||{ped:0,itens:0,un:0,erros:0,refr:0};['ped','itens','un','erros','refr'].forEach(function(k){x[k]+=(r.ops[o][k]||0)})})});
+  var h='<div class="card"><h2>Relatório</h2><p class="sub">Resumo por dia, guardado para sempre. Não é apagado pela limpeza automática. Começa a contar a partir da versão 5.0 do app.</p>'
+   +'<div class="grid2" style="align-items:end"><label class="fld"><span>De</span><input id="r-de" type="date" value="'+esc(R.de)+'"></label><label class="fld"><span>Até</span><input id="r-ate" type="date" value="'+esc(R.ate)+'"></label></div>'
+   +'<div class="row2" style="margin-top:10px"><button class="btn" data-act="relok">Ver período</button><button class="btn" data-act="relxls">Baixar planilha</button><button class="btn ghost" data-act="relcsv">Copiar CSV</button></div><div id="csvBox"></div></div>';
+  if(relErr)h+='<div class="note bad">'+esc(relErr)+'</div>';
+  if(relLoading&&!relData)return h+'<p class="empty">Carregando…</p>';
+  h+='<div class="card"><div class="tiles">'
+   +'<div class="tile okn"><b>'+tot.ped+'</b><span>pedidos concluídos</span></div>'
+   +'<div class="tile"><b>'+tot.itens+'</b><span>produtos conferidos</span></div>'
+   +'<div class="tile"><b>'+tot.un+'</b><span>unidades bipadas</span></div>'
+   +'<div class="tile"><b>'+tot.refr+'</b><span>❄ itens refrigerados</span></div>'
+   +'<div class="tile '+(tot.erros?'badn':'')+'"><b>'+tot.erros+'</b><span>erros de bipagem</span></div></div></div>';
+  h+='<div class="card"><h3>Por dia</h3>'+(R.rows.length?'<div class="tbl"><table><thead><tr><th>Dia</th><th class="num">Pedidos</th><th class="num">Produtos</th><th class="num">Unidades</th><th class="num">❄ Refrig.</th><th class="num">Erros</th></tr></thead><tbody>'
+   +R.rows.slice().reverse().map(function(r){var d=r.dia.split('-');return '<tr><td>'+d[2]+'/'+d[1]+'/'+d[0]+'</td><td class="num">'+(r.ped||0)+'</td><td class="num">'+(r.itens||0)+'</td><td class="num">'+(r.un||0)+'</td><td class="num">'+(r.refr||0)+'</td><td class="num">'+(r.erros||0)+'</td></tr>'}).join('')
+   +'</tbody></table></div>':'<p class="empty">Nenhum dado neste período.</p>')+'</div>';
+  var ops=Object.keys(byOp).sort(function(a,b){return byOp[b].itens-byOp[a].itens});
+  h+='<div class="card"><h3>Por operador (no período)</h3>'+(ops.length?'<div class="tbl"><table><thead><tr><th>Operador</th><th class="num">Pedidos</th><th class="num">Produtos</th><th class="num">Unidades</th><th class="num">❄ Refrig.</th><th class="num">Erros</th></tr></thead><tbody>'
+   +ops.map(function(o){var x=byOp[o];return '<tr><td><b>'+esc(o)+'</b></td><td class="num">'+x.ped+'</td><td class="num">'+x.itens+'</td><td class="num">'+x.un+'</td><td class="num">'+x.refr+'</td><td class="num">'+x.erros+'</td></tr>'}).join('')
+   +'</tbody></table></div>':'<p class="empty">Sem dados.</p>')+'</div>';
+  return h;
+}
+function relArr(){
+  var rows=[['dia','operador','pedidos','produtos','unidades','refrigerados','erros']];
+  relRows().rows.forEach(function(r){var d=r.dia.split('-'),ds=d[2]+'/'+d[1]+'/'+d[0];rows.push([ds,'TOTAL DO DIA',r.ped||0,r.itens||0,r.un||0,r.refr||0,r.erros||0]);
+    Object.keys(r.ops||{}).forEach(function(o){var x=r.ops[o];rows.push([ds,o,x.ped||0,x.itens||0,x.un||0,x.refr||0,x.erros||0])})});
+  return rows;
+}
+function relCsv(){
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  return relArr().map(function(r){return r.map(q).join(';')}).join('\n');
+}
+function relBaixar(){
+  var R=relRows(),nome='relatorio-conferencia_'+R.de+'_a_'+R.ate;
+  try{
+    if(window.XLSX){var ws=XLSX.utils.aoa_to_sheet(relArr()),wb=XLSX.utils.book_new();ws['!cols']=[{wch:12},{wch:22},{wch:10},{wch:10},{wch:10},{wch:12},{wch:8}];XLSX.utils.book_append_sheet(wb,ws,'Relatório');XLSX.writeFile(wb,nome+'.xlsx');toast('Planilha baixada');return}
+  }catch(e){}
+  var bl=new Blob(['\ufeff'+relCsv()],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=nome+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Arquivo baixado');
+}
+
+/* ---------------- ajustes ---------------- */
+function vAjustes(){
+  if(!CANEDIT)return supLoginCard('Ajustes','Só o supervisor altera os ajustes. Entre com a senha do supervisor.');
+  var gs=cfg.gestores||[];
+  var h='<div class="card"><h2>Gestores</h2>'
+   +'<p class="sub">Só as senhas dos gestores liberam: a tela vermelha, a digitação do lote, linhas sem lote, interromper item, o Monitor e estes Ajustes. Cada gestor tem <b>a sua própria senha</b>, e o nome dele fica registrado em cada liberação.</p>'
+   +(gs.length?'<ul class="list">'+gs.map(function(g,i){return '<li class="row2"><span><b>'+esc(g.n)+'</b> <span class="chip ok">senha cadastrada</span></span>'+(gs.length>1?'<button class="btn ghost sm" data-act="delgestor" data-i="'+i+'">Remover</button>':'')+'</li>'}).join('')+'</ul>'
+     :'<div class="note bad"><b>Nenhum gestor cadastrado.</b> Enquanto isso, a senha padrão do app continua valendo. Cadastre o primeiro gestor abaixo: a senha padrão deixa de funcionar na hora.</div>')
+   +'<form data-form="addgestor" class="grid2" style="align-items:end">'
+   +'<label class="fld"><span>Nome do gestor</span><input id="g-n" autocomplete="off" autocapitalize="characters" maxlength="30" placeholder="Ex.: MARIA"></label>'
+   +'<label class="fld"><span>Senha (4 a 8 dígitos)</span><input id="s-p1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>'
+   +'<label class="fld"><span>Repita a senha</span><input id="s-p2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>'
+   +'<button class="btn" type="submit">+ Cadastrar gestor</button></form></div>';
+  if(USE_LOGIN&&mode==='db'){
+    var me=String(authUser&&authUser.email||'').toLowerCase();
+    var ops=cfg.ops.slice().sort(function(a,b){return (b.ativo?1:0)-(a.ativo?1:0)||String(a.u).localeCompare(String(b.u))});
+    h+='<div class="card"><h2>Operadores</h2><p class="sub">Cada pessoa entra com o próprio usuário e senha. Só quem está ativo aqui consegue abrir o app.</p>'
+     +(ops.length?'<ul class="list">'+ops.map(function(o){return '<li class="row2"><span><b class="mono">'+esc(o.u)+'</b> '+(o.ativo?'<span class="chip ok">Ativo</span>':'<span class="chip">Desativado</span>')+(o.email===me?' <span class="chip">você</span>':'')+'</span>'
+        +(o.email===me?'':'<button class="btn ghost sm" data-act="toggleop" data-em="'+esc(o.email)+'">'+(o.ativo?'Desativar':'Reativar')+'</button>')+'</li>'}).join('')+'</ul>':'<p class="empty">Nenhum operador ainda.</p>')
+     +'<form data-form="addop" class="grid2" style="align-items:end"><label class="fld"><span>Novo usuário</span><input id="o-u" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="JOAO.SILVA"></label>'
+     +'<label class="fld"><span>Senha inicial (mín. 6)</span><input id="o-p" type="text" autocomplete="off" maxlength="40"></label>'
+     +'<button class="btn" id="o-btn" type="submit">Criar operador</button></form>'
+     +'<p class="sub">Esqueceu a senha? Desative e crie de novo com outro nome (ex.: JOAO.SILVA2), ou troque a senha pelo console do Firebase (Authentication).</p></div>';
+  }
+  var cl=cleanList();
+  h+='<div class="card"><h2>Regras</h2><form data-form="cfg" style="display:flex;flex-direction:column;gap:10px">'
+   +'<div class="grid2"><label class="fld"><span>Validade mínima (dias)</span><input id="c-dv" inputmode="numeric" value="'+esc(cfg.diasVal)+'"></label>'
+   +'<label class="fld"><span>Ignorar códigos que começam com</span><input id="c-ign" autocomplete="off" value="'+esc(cfg.ignorar||'')+'" placeholder="Ex.: SV"></label></div>'
+   +'<label class="fld"><span>❄ Produtos refrigerados (palavra do nome ou código, separados por vírgula)</span><input id="c-ref" autocomplete="off" value="'+esc(cfg.refrig||'')+'" placeholder="Ex.: TIRZEPATIDA, LATANOPROST, PA04050003"></label>'
+   +'<p class="sub">Esses produtos aparecem com a faixa azul "REFRIGERADO" na conferência e entram na coluna ❄ do Relatório.</p>'
+   +'<p class="sub">Lote vencido sempre trava. Lote que vence antes desse prazo também trava e pede a senha do supervisor. Use 0 para travar só vencidos.</p>'
+   +'<div class="grid2"><label class="fld"><span>Apagar concluídos após (dias)</span><input id="c-ld" inputmode="numeric" value="'+esc(cfg.limpaDias)+'"></label>'
+   +'<label class="fld"><span>Apagar não concluídos parados há (dias)</span><input id="c-la" inputmode="numeric" value="'+esc(cfg.limpaAband)+'"></label></div>'
+   +'<p class="sub">A limpeza roda sozinha 1 vez por dia e mantém a base leve (o plano grátis do Firebase tem limite de leituras). O histórico de ocorrências fica guardado.</p>'
+   +'<button class="btn" type="submit" style="align-self:flex-start">Salvar regras</button></form>'
+   +'<div class="row2"><span class="sub">Hoje sairiam: <b>'+cl.concl.length+'</b> concluídos e <b>'+cl.aband.length+'</b> parados.</span>'
+   +'<button class="btn ghost sm" data-act="limpar"'+((cl.concl.length+cl.aband.length)?'':' disabled')+'>Limpar agora</button></div></div>';
+  h+='<div class="card" style="border-color:var(--bad)"><h2 style="color:var(--bad)">Zerar a base</h2>'
+   +'<p class="sub">Apaga <b>todos</b> os pedidos, o histórico de ocorrências e o catálogo. Os ajustes (validade, prazos, prefixos) ficam. <b>Não tem como desfazer.</b> Se precisar do histórico, exporte o CSV em Ocorrências antes.</p>'
+   +'<form data-form="zerar" class="grid2" style="align-items:end"><label class="fld"><span>Digite APAGAR para confirmar</span><input id="z-ok" autocomplete="off" autocapitalize="characters" maxlength="10"></label>'
+   +'<button class="btn danger" id="z-btn" type="submit">Apagar toda a base</button></form></div>';
+  if(monUser)h+='<button class="btn ghost sm" data-act="monsair" style="align-self:flex-start">Sair do modo supervisor</button>';
+  return h;
+}
+async function zerarBase(){
+  if(String(($('#z-ok')||{}).value||'').trim().toUpperCase()!=='APAGAR'){toast('Digite APAGAR para confirmar.');return}
+  var btn=$('#z-btn');if(btn){btn.disabled=true;btn.textContent='Apagando…'}
+  var total=0;
+  try{
+    if(mode==='db'){
+      var cols=['pedidos','log','catalogo'];
+      for(var c=0;c<cols.length;c++){
+        while(true){
+          var snap=await DB.collection(cols[c]).limit(400).get();
+          if(snap.empty)break;
+          var bt=DB.batch();snap.docs.forEach(function(d){bt.delete(d.ref)});
+          await bt.commit();total+=snap.size;
+          if(btn)btn.textContent='Apagando… '+total;
+        }
+      }
+    }else{
+      total=Object.keys(L.pedidos||{}).length+(L.log||[]).length;
+      L.pedidos={};L.log=[];L.cat={};lSave();refreshLocal();
+    }
+    clearAct();lsSet(LOCKKEY,null);cur=null;imp=null;
+    toast('Base zerada ('+total+' registros apagados)');
+  }catch(e){toast(errMsg(e)+(total?' Apagados '+total+' até aqui; clique de novo para terminar.':''))}
+  render();
+}
+async function saveGestor(){
+  var n=String(($('#g-n')||{}).value||'').trim().toUpperCase().replace(/\s+/g,' ');
+  var a=$('#s-p1').value,b2=$('#s-p2').value;
+  if(!n){toast('Informe o nome do gestor.');return}
+  if(!/^\d{4,8}$/.test(a)){toast('A senha deve ter de 4 a 8 números.');return}
+  if(a!==b2){toast('As duas senhas não são iguais.');return}
+  var gs=(cfg.gestores||[]).slice();
+  if(gs.some(function(g){return g.n===n})){toast('Já existe um gestor com esse nome.');return}
+  var hs;try{hs=await sha('g:'+n+':'+a)}catch(e){toast('Não consegui gerar a senha neste navegador.');return}
+  for(var i=0;i<gs.length;i++){if(gs[i].h===await sha('g:'+gs[i].n+':'+a)){toast('Essa senha já é de outro gestor. Escolha outra.');return}}
+  gs.push({n:n,h:hs});
+  try{await store.setCfg({gestores:gs,sup:'',pin:''});toast('Gestor '+n+' cadastrado');gestorAtual=n;monUser=n;try{sessionStorage.setItem(MONKEY,monUser)}catch(e){}render()}catch(e){toast(errMsg(e))}
+}
+async function delGestor(i){
+  var gs=(cfg.gestores||[]).slice();if(gs.length<2)return;
+  var g=gs.splice(i,1)[0];
+  try{await store.setCfg({gestores:gs});toast('Gestor '+g.n+' removido');render()}catch(e){toast(errMsg(e))}
+}
+
+/* ---------------- monitor (líderes e gerentes) ---------------- */
+var MONKEY='colagem-monitor', monUser=null;
+try{monUser=sessionStorage.getItem(MONKEY)}catch(e){monUser=null}
+function hhmm(t){var d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
+function supLoginCard(t,sub){
+  return '<div class="card"><h2>'+t+'</h2><p class="sub">'+sub+'</p>'
+    +'<form data-form="monlogin" class="grid2" style="align-items:end"><label class="fld"><span>Senha do gestor</span><input id="m-p" type="password" inputmode="numeric" autocomplete="off"></label>'
+    +'<button class="btn" type="submit">Entrar</button></form></div>';
+}
+function vMonitor(){
+  if(!CANEDIT&&!monUser){
+    return supLoginCard('Monitor de gerenciamento','Acesso do supervisor. Entre com a senha do supervisor.');
+  }
+  var s=todayStats(),t0=dayStart();
+  var hoje=logs.filter(function(e){return e.t>=t0});
+  var bl=hoje.filter(function(e){return e.type==='bloqueio'});
+  var fora=hoje.filter(function(e){return e.type==='fora'}).length;
+  var intr=hoje.filter(function(e){return e.type==='interrompido'}).length;
+  bl.forEach(function(e){var op=e.op||'—';var r=s.byOp[op]=s.byOp[op]||{op:op,ped:0,itens:0,un:0,bloq:0,ult:0};r.bloq++;if(e.t>r.ult)r.ult=e.t});
+  var taxa=s.itens?(bl.length*100/s.itens):0;
+  var now=Date.now();
+  /* produção por hora */
+  var hs=Object.keys(s.byHourPed).map(Number);
+  var h0=Math.min.apply(null,hs.concat([new Date().getHours(),7])),h1=Math.max.apply(null,hs.concat([new Date().getHours()]));
+  var maxH=1;for(var h=h0;h<=h1;h++)maxH=Math.max(maxH,s.byHourPed[h]||0);
+  var errH={};bl.forEach(function(e){var hh=new Date(e.t).getHours();errH[hh]=(errH[hh]||0)+1});
+  Object.keys(errH).forEach(function(k){k=+k;if(k<h0)h0=k;if(k>h1)h1=k;maxH=Math.max(maxH,errH[k])});
+  for(var h3=h0;h3<=h1;h3++)maxH=Math.max(maxH,s.byHourPed[h3]||0);
+  var bars='',xs='';
+  for(var h2=h0;h2<=h1;h2++){var v=s.byHourPed[h2]||0,er=errH[h2]||0;bars+='<div class="hb"><div class="hp"><span><b>'+(v||'')+'</b><i style="height:'+Math.round(v*100/maxH)+'%"></i></span><span class="er"><b>'+(er||'')+'</b><i style="height:'+Math.round(er*100/maxH)+'%"></i></span></div></div>';xs+='<span>'+pad(h2)+'h</span>'}
+  var ops=Object.keys(s.byOp).map(function(k){return s.byOp[k]}).sort(function(a,b){return b.itens-a.itens});
+  var and=s.emAnd.sort(function(a,b){return b.ult-a.ult});
+  var h='<div class="card"><div class="mon-head"><div><h2>Monitor da colagem</h2><span class="live"><i></i>Ao vivo · hoje</span></div>'
+   +'<div class="row2"><span class="mon-clock" id="monclock">'+hhmm(now)+'</span>'
+   +'<button class="btn ghost sm" data-act="tv">Tela cheia</button>'+(monUser?'<button class="btn ghost sm" data-act="monsair">Sair ('+esc(monUser)+')</button>':'')+'</div></div>'
+   +'<div class="tiles">'
+   +'<div class="tile okn"><b>'+s.ped+'</b><span>pedidos concluídos</span></div>'
+   +'<div class="tile"><b>'+s.itens+'</b><span>produtos conferidos</span></div>'
+   +'<div class="tile"><b>'+s.un+'</b><span>unidades bipadas</span></div>'
+   +'<div class="tile"><b>'+s.andamento+'</b><span>pedidos em andamento</span></div>'
+   +'<div class="tile"><b>'+s.pendentes+'</b><span>pedidos na fila</span></div>'
+   +'<div class="tile '+(bl.length?'badn':'')+'"><b>'+bl.length+'</b><span>erros de bipagem</span></div>'
+   +'<div class="tile"><b>'+taxa.toFixed(1).replace('.',',')+'%</b><span>erros por produto</span></div>'
+   +'</div>'+(intr?'<p class="sub">'+intr+' item(ns) interrompido(s) por líder hoje.</p>':'')+'</div>';
+  h+='<div class="card"><h3>Pedidos finalizados e erros de bipagem por hora</h3><p class="sub"><span class="lg"></span> pedidos finalizados &nbsp; <span class="lg er"></span> erros de bipagem</p>'+((s.ped||bl.length)?'<div class="hours">'+bars+'</div><div class="hours-x">'+xs+'</div>':'<p class="empty">Nenhum pedido finalizado hoje ainda.</p>')+'</div>';
+  h+='<div class="card"><h3>Por operador</h3>'+(ops.length?'<div class="tbl"><table><thead><tr><th>Operador</th><th class="num">Pedidos</th><th class="num">Produtos</th><th class="num">Unidades</th><th class="num">Bloqueios</th><th>Última atividade</th></tr></thead><tbody>'
+     +ops.map(function(r){return '<tr><td><b>'+esc(r.op)+'</b></td><td class="num">'+r.ped+'</td><td class="num">'+r.itens+'</td><td class="num">'+r.un+'</td><td class="num"'+(r.bloq?' style="color:var(--bad);font-weight:700"':'')+'>'+r.bloq+'</td><td>'+(r.ult?hhmm(r.ult):'—')+'</td></tr>'}).join('')
+     +'</tbody></table></div>':'<p class="empty">Sem atividade hoje.</p>')+'</div>';
+  h+='<div class="card"><h3>Pedidos em andamento</h3><p class="sub">Em vermelho: sem bipagem há mais de 20 minutos.</p>'+(and.length?'<div class="tbl"><table><thead><tr><th>Pedido</th><th>Progresso</th><th class="num">Itens</th><th>Operador</th><th>Última bipagem</th></tr></thead><tbody>'
+     +and.map(function(a){var idle=a.ult&&now-a.ult>20*60000;return '<tr class="'+(idle?'idle':'')+'"><td class="mono">'+esc(a.id)+'</td><td><div class="pbar"><i style="width:'+Math.round(a.done*100/Math.max(1,a.total))+'%"></i></div></td><td class="num">'+a.done+'/'+a.total+'</td><td>'+esc(a.by||'—')+'</td><td>'+(a.ult?hhmm(a.ult):'—')+(idle?' · parado':'')+'</td></tr>'}).join('')
+     +'</tbody></table></div>':'<p class="empty">Nenhum pedido em andamento.</p>')+'</div>';
+  var ev=hoje.filter(function(e){return e.type==='bloqueio'||e.type==='liberacao'||e.type==='interrompido'||e.type==='pin_errado'}).slice(0,25);
+  h+='<div class="card"><h3>Bloqueios e liberações de hoje</h3>'+(ev.length?'<ul class="list">'+ev.map(function(e){
+      var t=e.type==='bloqueio'?'<b style="color:var(--bad)">'+esc(KL[e.kind]||e.kind)+'</b> · '+esc(e.op||'—')+' · '+esc(e.product||'')
+        :e.type==='liberacao'?'<b>Liberado por '+esc(e.gestor)+'</b> · '+esc(e.acao)
+        :e.type==='interrompido'?'<b>Interrompido por '+esc(e.gestor)+'</b> · '+esc(e.acao)
+        :'<b style="color:var(--bad)">Senha errada</b> · '+esc(e.gestor||'');
+      return '<li><span>'+t+'</span><small>'+hhmm(e.t)+' · pedido '+esc(e.order||'—')+(e.type==='bloqueio'?' · bipado: '+esc(e.read):'')+'</small></li>'}).join('')+'</ul>':'<p class="empty">Nenhum bloqueio hoje.</p>')+'</div>';
+  return h;
+}
+async function monLogin(){
+  var p=$('#m-p').value;
+  if(!needPw()||!(await checkSup(p))){toast('Senha incorreta.');return}
+  monUser=gestorAtual;try{sessionStorage.setItem(MONKEY,monUser)}catch(e){}
+  render();
+}
+setInterval(function(){var c=$('#monclock');if(c)c.textContent=hhmm(Date.now());if(tab==='monitor')renderFromData()},30000);
+
+/* ---------------- render ---------------- */
+function render(){
+  CANEDIT=!needPw()||!!monUser;
+  var opI=$('#op'),lo=$('#logout');
+  if(opI){opI.readOnly=(mode==='auth'||(USE_LOGIN&&mode==='db'));if(mode==='db'&&authUser)opI.value=operator;if(mode==='auth')opI.value=''}
+  if(lo)lo.hidden=!(mode==='db'&&authUser);
+  var dl=$('#oplist');if(dl&&!dl.dataset.f){var seen={};(logs||[]).forEach(function(e){if(e.op)seen[e.op]=1});var nm=Object.keys(seen).sort();if(nm.length){dl.innerHTML=nm.map(function(n){return '<option value="'+esc(n)+'">'}).join('');dl.dataset.f='1'}}
+  var tabs=document.querySelectorAll('.tabs button');
+  for(var i=0;i<tabs.length;i++)tabs[i].setAttribute('aria-selected',tabs[i].dataset.tab===tab?'true':'false');
+  var sy=$('#sync');
+  sy.textContent=mode==='db'?'Base compartilhada · v5.5':mode==='local'?'Só neste aparelho':mode==='auth'?'Faça login':'Conectando…';
+  sy.className='chip'+(mode==='db'?' ok':mode==='local'?' warn':'');
+  var v=mode==='auth'?vLogin():tab==='conferir'?vConferir():tab==='importar'?vImportar():tab==='pedidos'?vPedidos():tab==='ocorr'?vOcorr():tab==='monitor'?vMonitor():tab==='relat'?vRelat():vAjustes();
+  if(dbErr&&mode!=='auth')v='<div class="note bad">'+esc(dbErr)+' Recarregue a página; se continuar, chame o TI.</div>'+v;
+  $('#view').innerHTML=v;
+  ktReset();
+  var s=$('#scan');if(s&&!lock){try{s.focus({preventScroll:true})}catch(e){}}
+  bindDrop();
+}
+function renderFromData(own){
+  /* na tela Conferir, atualizações de OUTROS pedidos/máquinas não podem redesenhar a tela (apagava o que o colega estava digitando) */
+  if(tab==='conferir'&&mode!=='auth'){
+    if(!own)return;
+    var sc=$('#scan');if(sc&&sc.value)return;
+  }
+  var a=document.activeElement;
+  if(a&&$('#view').contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.id!=='scan')return;
+  if(tab==='conferir'&&step==='colar')return;
+  if(tab==='importar'&&imp&&imp.running)return;
+  render();
+}
+function bindDrop(){
+  var d=$('#drop');if(!d||d._b)return;d._b=1;
+  d.addEventListener('dragover',function(e){e.preventDefault();d.classList.add('over')});
+  d.addEventListener('dragleave',function(){d.classList.remove('over')});
+  d.addEventListener('drop',function(e){e.preventDefault();d.classList.remove('over');var f=e.dataTransfer.files[0];if(f)readFile(f)});
+}
+
+/* ---------------- eventos ---------------- */
+var armed=null,armT=null;
+function arm(key,btn,label){
+  if(armed===key){armed=null;clearTimeout(armT);return true}
+  armed=key;btn.dataset.old=btn.textContent;btn.textContent=label;clearTimeout(armT);
+  armT=setTimeout(function(){armed=null;if(btn.isConnected)btn.textContent=btn.dataset.old},4000);
+  return false;
+}
+document.addEventListener('click',function(ev){
+  if(ev.target.closest('#celebra')){endCelebrate();return}
+  var el=ev.target.closest('[data-tab],[data-act]');if(!el)return;
+  if(el.dataset.tab){tab=el.dataset.tab;render();return}
+  var a=el.dataset.act;
+  if(a==='close')closeOrder();
+  else if(a==='pick')startLine(el.dataset.k);
+  else if(a==='back'){step='produto';render()}
+  else if(a==='monsair'){monUser=null;try{sessionStorage.removeItem(MONKEY)}catch(e){}render()}
+  else if(a==='tv'){
+    var w=document.documentElement;
+    try{if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen().catch(function(){toast('Tela cheia não disponível aqui. Use F11 no navegador.')});else toast('Use F11 no navegador para tela cheia.')}catch(e){toast('Use F11 no navegador para tela cheia.')}
+  }
+  else if(a==='next'){step='produto';lk=null;live=null;hint=null;render()}
+  else if(a==='intopen'){intOpen=true;render();var f=$('#il-mot');if(f)f.focus()}
+  else if(a==='intclose'){intOpen=false;render()}
+  else if(a==='mancancel'){manualAsk=false;render()}
+  else if(a==='logout')doLogout();
+  else if(a==='toggleop')toggleOperador(el.dataset.em);
+  else if(a==='delgestor'){if(arm('g'+el.dataset.i,el,'Confirmar remoção'))delGestor(+el.dataset.i)}
+  else if(a==='limpar'){if(arm('limpar',el,'Confirmar limpeza'))runClean(true)}
+  else if(a==='gravar')gravar();
+  else if(a==='limparimp'){imp=null;render()}
+  else if(a==='delOrder'){
+    if(arm('o'+el.dataset.id,el,'Confirmar exclusão')){store.delOrder(el.dataset.id).then(function(){toast('Pedido excluído')},function(e){toast(errMsg(e))})}
+  }
+  else if(a==='delDone'){
+    if(arm('done',el,'Confirmar remoção')){
+      var ids=orders.filter(function(o){return orderStatus(o).complete}).map(function(o){return o.id});
+      (async function(){for(var i=0;i<ids.length;i++){try{await store.delOrder(ids[i])}catch(e){toast(errMsg(e));return}}toast(ids.length+' pedido(s) removidos')})();
+    }
+  }
+  else if(a==='relok'){relDe=($('#r-de')||{}).value||'';relAte=($('#r-ate')||{}).value||'';relData=null;render()}
+  else if(a==='relxls'){relDe=($('#r-de')||{}).value||relDe;relAte=($('#r-ate')||{}).value||relAte;relBaixar()}
+  else if(a==='relcsv'){
+    var tx=relCsv(),dn=false;
+    function fb2(){var b=$('#csvBox');if(b&&!dn){dn=true;b.innerHTML='<textarea id="csvTxt" readonly></textarea>';var t=$('#csvTxt');t.value=tx;t.focus();t.select();toast('Selecione e copie o texto')}}
+    try{navigator.clipboard.writeText(tx).then(function(){toast('CSV copiado')},fb2)}catch(e){fb2()}
+  }
+  else if(a==='csv'){
+    var txt=csvText(),done=false;
+    function fb(){var b=$('#csvBox');if(b&&!done){done=true;b.innerHTML='<textarea id="csvTxt" readonly></textarea>';var t=$('#csvTxt');t.value=txt;t.focus();t.select();toast('Selecione e copie o texto')}}
+    try{navigator.clipboard.writeText(txt).then(function(){toast('CSV copiado')},fb)}catch(e){fb()}
+  }
+});
+document.addEventListener('paste',function(ev){
+  if(ev.target&&ev.target.id==='scan'&&step==='colar'&&!manualOk[mKey()]){ev.preventDefault();toast('Colar o lote não é permitido. Use o leitor.')}
+});
+document.addEventListener('change',function(ev){
+  if(ev.target.id==='file'&&ev.target.files[0])readFile(ev.target.files[0]);
+});
+document.addEventListener('input',function(ev){
+  if(ev.target.id==='op'&&!ev.target.readOnly){operator=ev.target.value.replace(/\s+/g,' ').trim().toUpperCase();lsSet(OPKEY,operator)}
+  if(ev.target.id==='filtro'){filtro=ev.target.value.trim();var p=ev.target.selectionStart;render();var f=$('#filtro');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(e){}}}
+});
+document.addEventListener('submit',function(ev){
+  var f=ev.target.closest('form[data-form]');if(!f)return;
+  ev.preventDefault();
+  var k=f.dataset.form;
+  if(k==='unlock'){unlock();return}
+  if(lock)return;
+  if(k==='pedido'||k==='produto'||k==='unidade'||k==='extra'){
+    if(RO){toast('Acesso só para visualizar');return}
+    if(!operator){toast('Informe o operador no topo');$('#op').focus();return}
+    var inp=$('#scan'),val=inp.value;inp.value='';
+    if((k==='unidade'||k==='extra')&&val.trim()&&wasTyped(val.trim())&&!manualOk[mKey()]){
+      ktReset();manualAsk=true;hint=null;
+      tone(300,.25,0,'square');
+      store.addLog({type:'digitacao_bloqueada',op:operator,order:cur?cur.id:'',read:norm(val),n:line()?line().n:''});
+      render();var mp=$('#mn-pin');if(mp)mp.focus();return;
+    }
+    ktReset();
+    if(k==='pedido')openOrder(val);else if(k==='produto')typeCode(val);
+    else if(k==='extra'){
+      var v=norm(val),l=line();
+      if(v&&l)doLock(v===norm(l.lote)?'excesso':'divergente',{expected:'Item completo: '+l.desc+' · lote '+(mk(l.lote)||'—'),read:v+(v===norm(l.lote)?'  →  unidade a mais deste item':'  →  etiqueta que não é deste item')});
+    }
+    else scanUnit(val);
+  }
+  else if(k==='manualall')manualAll();
+  else if(k==='interromper')interromper();
+  else if(k==='monlogin')monLogin();
+  else if(k==='semlote')releaseNoLote();
+  else if(k==='manual')releaseManual();
+  else if(k==='addgestor')saveGestor();
+  else if(k==='zerar')zerarBase();
+  else if(k==='login')doLogin();
+  else if(k==='addop')addOperador();
+  else if(k==='cfg'){
+    var dv=parseInt($('#c-dv').value,10),ld=parseInt($('#c-ld').value,10),la=parseInt($('#c-la').value,10);
+    var c={refrig:($('#c-ref')||{value:''}).value.trim().toUpperCase(),ignorar:$('#c-ign').value.trim().toUpperCase(),diasVal:isNaN(dv)?30:Math.max(0,dv),limpaDias:isNaN(ld)?3:Math.max(1,ld),limpaAband:isNaN(la)?5:Math.max(2,Math.min(7,la))};
+    store.setCfg(c).then(function(){toast('Ajustes salvos')},function(e){toast(errMsg(e))});
+  }
+});
+/* mantém o cursor no campo de leitura quando o operador clica fora */
+document.addEventListener('keydown',function(ev){
+  if(!$('#celebra').hidden){
+    /* leitura do bipador durante a animação: guarda e trata como bipagem na tela de novo pedido */
+    ev.preventDefault();
+    if(ev.key==='Enter'){var b=celBuf;celBuf='';endCelebrate();if(b)openOrder(b);return}
+    if(ev.key.length===1){celBuf+=ev.key;return}
+    if(ev.key==='Escape'){celBuf='';endCelebrate()}
+    return;
+  }
+  if(lock||tab!=='conferir')return;
+  var s=$('#scan'),a=document.activeElement;
+  if(s&&ev.key.length===1&&(a===s||!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))){var nw=performance.now();if(!kt.n)kt.first=nw;else kt.max=Math.max(kt.max,nw-kt.last);kt.last=nw;kt.n++}
+  if(s&&ev.key==='Enter'&&a===s)kt.enter=performance.now();
+  if(s&&a!==s&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))&&ev.key.length===1){s.focus()}
+});
+
+/* ---------------- inicialização ---------------- */
+function startLocal(){mode='local';lLoad();refreshLocal();render();resumeAct()}
+function startDb(db){
+  DB=db;mode='db';
+  db.collection('pedidos').where('up','>=',Date.now()-7*864e5).orderBy('up','desc').limit(ORDLIM).onSnapshot(function(snap){
+    ordersLoaded=true;orders=snap.docs.map(function(d){return d.data()}).filter(function(o){return o&&o.id!=null});
+    maybeClean();renderFromData();
+  },function(e){dbErr=errMsg(e);toast('Não consegui carregar os pedidos: '+dbErr);render()});
+  db.collection('log').where('t','>=',Date.now()-7*864e5).orderBy('t','desc').limit(1000).onSnapshot(function(snap){
+    logs=snap.docs.map(function(d){return d.data()});renderFromData();
+  },function(){});
+  db.doc('catalogo/produtos').onSnapshot(function(s){
+    var d=s.exists?s.data():null;catalog=(d&&d.map)||{};
+  },function(){});
+  db.doc('config/geral').onSnapshot(function(s){
+    var d=s.exists?s.data():null;cfg=normCfg(d);cfgLoaded=true;bootstrapOps();maybeClean();
+    if(lock&&!$('#lock').hidden&&!(document.activeElement&&$('#lock').contains(document.activeElement)))renderLock();
+    renderFromData();
+  },function(e){dbErr=errMsg(e);render()});
+  render();
+  resumeAct();
+}
+
+$('#op').value=operator;
+render();
+renderLock();
+
+(async function(){
+  var db=null;
+  try{
+    var c=window.FIREBASE_CONFIG||{};
+    if(c.projectId&&window.firebase){
+      if(!firebase.apps.length){
+        firebase.initializeApp(c);
+        var f0=firebase.firestore();
+        try{f0.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+        try{await f0.enablePersistence({synchronizeTabs:true})}catch(e){}
+      }
+      db=firebase.firestore();
+      AUTH=(USE_LOGIN&&firebase.auth)?firebase.auth():null;
+    }
+  }catch(e){db=null;AUTH=null}
+  if(!db){
+    if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.projectId)dbErr='Não consegui conectar ao Firebase (bloqueio de rede ou internet). Os dados ficariam só neste aparelho.';
+    startLocal();return}
+  if(!USE_LOGIN){startDb(db);return}
+  if(!AUTH){dbErr='O módulo de login do Firebase não carregou. Recarregue a página.';startLocal();return}
+  mode='auth';render();
+  var started=false;
+  AUTH.onAuthStateChanged(function(u){
+    authUser=u||null;
+    if(u){
+      operator=(u.displayName||email2u(u.email)).toUpperCase();dbErr='';
+      if(!started){started=true;startDb(db)}else render();
+    }else{
+      if(started){location.reload();return}
+      operator='';mode='auth';render();
+    }
+  });
+})();
+})();
+</script>
+
+</body></html>
