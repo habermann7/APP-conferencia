@@ -320,7 +320,7 @@ function normCfg(d){d=d||{};return {sup:d.sup||'',pin:d.pin||'',gestores:Array.i
   lastClean:d.lastClean||'',ops:Array.isArray(d.ops)?d.ops:[],emails:Array.isArray(d.emails)?d.emails:[]}}
 var OPKEY='colagem-op', LOCKKEY='colagem-lock', LOCALKEY='colagem-local-v1';
 /* busca direta no Protheus (relatório 000015 itens a separar) pela função da Vercel; a chave fica só neste navegador (Ajustes) */
-var PROTHEUS_API='https://central-de-apps.vercel.app/api/conferencia-protheus', APIKEY='colagem-apikey', ptDe='', ptAte='';
+var PROTHEUS_API='https://central-de-apps.vercel.app/api/atualizar-estoque-demanda?app=conferencia', APIKEY='colagem-apikey', ptDe='', ptAte='';
 var operator=lsGet(OPKEY)||'';
 
 /* modo local (sem banco compartilhado): tudo neste navegador */
@@ -1180,7 +1180,7 @@ async function readProtheus(){
   imp={name:nome,reading:true};render();
   try{
     var r;
-    try{r=await fetch(PROTHEUS_API+'?de='+encodeURIComponent(de)+'&ate='+encodeURIComponent(ate),{headers:{'X-Conferencia-Chave':lsGet(APIKEY)||''},cache:'no-store'})}
+    try{r=await fetch(PROTHEUS_API+'&de='+encodeURIComponent(de)+'&ate='+encodeURIComponent(ate),{headers:{'X-Conferencia-Chave':lsGet(APIKEY)||''},cache:'no-store'})}
     catch(e){throw new Error('Não consegui falar com a API do Protheus (sem internet ou endereço bloqueado).')}
     var j={};try{j=await r.json()}catch(e){}
     if(!r.ok)throw new Error(j.error||('A API devolveu erro '+r.status+'.'));
