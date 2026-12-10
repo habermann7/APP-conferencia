@@ -1625,7 +1625,7 @@ function render(){
   var tabs=document.querySelectorAll('.tabs button');
   for(var i=0;i<tabs.length;i++)tabs[i].setAttribute('aria-selected',tabs[i].dataset.tab===tab?'true':'false');
   var sy=$('#sync');
-  sy.textContent=mode==='db'?'Base compartilhada · v5.5':mode==='local'?'Só neste aparelho':mode==='auth'?'Faça login':'Conectando…';
+  sy.textContent=mode==='db'?'Base compartilhada · v5.6':mode==='local'?'Só neste aparelho':mode==='auth'?'Faça login':'Conectando…';
   sy.className='chip'+(mode==='db'?' ok':mode==='local'?' warn':'');
   var v=mode==='auth'?vLogin():tab==='conferir'?vConferir():tab==='importar'?vImportar():tab==='pedidos'?vPedidos():tab==='ocorr'?vOcorr():tab==='monitor'?vMonitor():tab==='relat'?vRelat():vAjustes();
   if(dbErr&&mode!=='auth')v='<div class="note bad">'+esc(dbErr)+' Recarregue a página; se continuar, chame o TI.</div>'+v;
