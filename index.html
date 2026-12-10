@@ -319,6 +319,8 @@ function normCfg(d){d=d||{};return {sup:d.sup||'',pin:d.pin||'',gestores:Array.i
   diasVal:d.diasVal!=null?d.diasVal:30,limpaDias:d.limpaDias!=null?d.limpaDias:3,limpaAband:d.limpaAband!=null?d.limpaAband:5,
   lastClean:d.lastClean||'',ops:Array.isArray(d.ops)?d.ops:[],emails:Array.isArray(d.emails)?d.emails:[]}}
 var OPKEY='colagem-op', LOCKKEY='colagem-lock', LOCALKEY='colagem-local-v1';
+/* busca direta no Protheus (relatório 000015 itens a separar) pela função da Vercel; a chave fica só neste navegador (Ajustes) */
+var PROTHEUS_API='https://central-de-apps.vercel.app/api/conferencia-protheus', APIKEY='colagem-apikey', ptDe='', ptAte='';
 var operator=lsGet(OPKEY)||'';
 
 /* modo local (sem banco compartilhado): tudo neste navegador */
@@ -1067,6 +1069,13 @@ function vImportar(){
   if(RO)return h+'<div class="note warn">Acesso só para visualizar. Para importar, peça acesso de Colaborador.</div></div>';
   h+='<label class="drop" id="drop"><b>Arraste a planilha aqui</b><span class="sub">ou toque para escolher (.xlsx, .xls ou .csv)</span>'
    +'<input id="file" type="file" accept=".xlsx,.xls,.csv" style="max-width:320px"></label>';
+  var hj=dayKey();
+  h+='<div class="card" style="padding:12px"><b>Ou buscar direto do Protheus</b><p class="sub">Relatório 000015 (itens a separar), pela data de faturamento. Abre a mesma prévia da planilha; só grava quando você clicar em Gravar.</p>'
+   +(lsGet(APIKEY)
+     ?'<div class="grid2" style="align-items:end"><label class="fld"><span>De</span><input id="pt-de" type="date" value="'+esc(ptDe||hj)+'"></label><label class="fld"><span>Até</span><input id="pt-ate" type="date" value="'+esc(ptAte||hj)+'"></label>'
+       +'<button class="btn" data-act="protheus"'+(imp&&imp.reading?' disabled':'')+'>Buscar do Protheus</button></div>'
+     :'<div class="note info">Falta cadastrar a chave da API em <b>Ajustes</b> (supervisor), uma vez neste computador.</div>')
+   +'</div>';
   if(imp&&imp.err)h+='<div class="note bad">'+esc(imp.err)+'</div>';
   if(imp&&imp.reading)h+='<p class="empty">Lendo '+esc(imp.name)+'…</p>';
   if(imp&&imp.stats){
@@ -1164,6 +1173,24 @@ function parseRows(rows){
     if(ls.some(function(l){if(l.item==null||seen[l.item])return true;seen[l.item]=1;return false}))ls.forEach(function(l){l.item=null});
   });
   return {byId:byId,obsById:obsById,novosCat:novosCat,stats:{venc:venc,vencendo:vencendo,pedidos:np,linhas:count,semLote:semLote,semDesc:semDesc,ignoradas:ignoradas,temPac:m.pac!=null,temObs:m.obs!=null,temItem:m.item!=null},preview:preview};
+}
+async function readProtheus(){
+  ptDe=($('#pt-de')||{}).value||dayKey();ptAte=($('#pt-ate')||{}).value||ptDe;
+  var de=ptDe.replace(/-/g,''),ate=ptAte.replace(/-/g,''),nome='Protheus '+ptDe.slice(8,10)+'/'+ptDe.slice(5,7)+(ate!==de?' a '+ptAte.slice(8,10)+'/'+ptAte.slice(5,7):'');
+  imp={name:nome,reading:true};render();
+  try{
+    var r;
+    try{r=await fetch(PROTHEUS_API+'?de='+encodeURIComponent(de)+'&ate='+encodeURIComponent(ate),{headers:{'X-Conferencia-Chave':lsGet(APIKEY)||''},cache:'no-store'})}
+    catch(e){throw new Error('Não consegui falar com a API do Protheus (sem internet ou endereço bloqueado).')}
+    var j={};try{j=await r.json()}catch(e){}
+    if(!r.ok)throw new Error(j.error||('A API devolveu erro '+r.status+'.'));
+    if(!j.rows||!j.rows.length)throw new Error('O Protheus não tem itens a separar nesse período.');
+    if(!j.temLote)throw new Error('O Protheus ainda não está mandando o LOTE dos itens. Sem lote a conferência não trava, então a busca foi bloqueada. Use a planilha até o Protheus liberar o lote.');
+    var p=parseRows([j.header].concat(j.rows));
+    imp={name:nome,byId:p.byId,obsById:p.obsById,novosCat:p.novosCat,stats:p.stats,preview:p.preview,diff:null};
+    render();
+    await computeDiff();
+  }catch(e){imp={name:nome,err:(e&&e.message)||'Não consegui buscar do Protheus.'};render()}
 }
 function sigOf(lines,obs){return lines.map(function(l){return [l.item,l.code,l.qty,l.lote,l.pac,l.val||''].join('|')}).join('~')+'#'+(obs||'')}
 
@@ -1453,6 +1480,9 @@ function vAjustes(){
      +'<button class="btn" id="o-btn" type="submit">Criar operador</button></form>'
      +'<p class="sub">Esqueceu a senha? Desative e crie de novo com outro nome (ex.: JOAO.SILVA2), ou troque a senha pelo console do Firebase (Authentication).</p></div>';
   }
+  h+='<div class="card"><h2>Protheus</h2><p class="sub">Chave da API que busca os pedidos direto do Protheus (aba Importar). Fica guardada só neste navegador: cadastre em cada computador que importa.</p>'
+   +'<form data-form="apikey" class="grid2" style="align-items:end"><label class="fld"><span>Chave da API '+(lsGet(APIKEY)?'<span class="chip ok">cadastrada</span>':'<span class="chip">não cadastrada</span>')+'</span><input id="c-key" type="password" autocomplete="off" placeholder="'+(lsGet(APIKEY)?'Digite para trocar':'Cole a chave aqui')+'"></label>'
+   +'<button class="btn" type="submit">Salvar chave</button>'+(lsGet(APIKEY)?'<button class="btn ghost" type="button" data-act="delkey">Remover chave</button>':'')+'</form></div>';
   var cl=cleanList();
   h+='<div class="card"><h2>Regras</h2><form data-form="cfg" style="display:flex;flex-direction:column;gap:10px">'
    +'<div class="grid2"><label class="fld"><span>Validade mínima (dias)</span><input id="c-dv" inputmode="numeric" value="'+esc(cfg.diasVal)+'"></label>'
@@ -1654,6 +1684,8 @@ document.addEventListener('click',function(ev){
   else if(a==='limpar'){if(arm('limpar',el,'Confirmar limpeza'))runClean(true)}
   else if(a==='gravar')gravar();
   else if(a==='limparimp'){imp=null;render()}
+  else if(a==='protheus'){if(!RO)readProtheus()}
+  else if(a==='delkey'){lsSet(APIKEY,null);toast('Chave removida deste navegador');render()}
   else if(a==='delOrder'){
     if(arm('o'+el.dataset.id,el,'Confirmar exclusão')){store.delOrder(el.dataset.id).then(function(){toast('Pedido excluído')},function(e){toast(errMsg(e))})}
   }
@@ -1681,6 +1713,8 @@ document.addEventListener('paste',function(ev){
 });
 document.addEventListener('change',function(ev){
   if(ev.target.id==='file'&&ev.target.files[0])readFile(ev.target.files[0]);
+  if(ev.target.id==='pt-de')ptDe=ev.target.value;
+  if(ev.target.id==='pt-ate')ptAte=ev.target.value;
 });
 document.addEventListener('input',function(ev){
   if(ev.target.id==='op'&&!ev.target.readOnly){operator=ev.target.value.replace(/\s+/g,' ').trim().toUpperCase();lsSet(OPKEY,operator)}
@@ -1719,6 +1753,7 @@ document.addEventListener('submit',function(ev){
   else if(k==='zerar')zerarBase();
   else if(k==='login')doLogin();
   else if(k==='addop')addOperador();
+  else if(k==='apikey'){var kv=($('#c-key')||{value:''}).value.trim();if(!kv){toast('Cole a chave.');return}lsSet(APIKEY,kv);toast('Chave salva neste navegador');render()}
   else if(k==='cfg'){
     var dv=parseInt($('#c-dv').value,10),ld=parseInt($('#c-ld').value,10),la=parseInt($('#c-la').value,10);
     var c={refrig:($('#c-ref')||{value:''}).value.trim().toUpperCase(),ignorar:$('#c-ign').value.trim().toUpperCase(),diasVal:isNaN(dv)?30:Math.max(0,dv),limpaDias:isNaN(ld)?3:Math.max(1,ld),limpaAband:isNaN(la)?5:Math.max(2,Math.min(7,la))};
