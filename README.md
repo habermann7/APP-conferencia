@@ -2,7 +2,7 @@
 
 App web para conferência de colagem de etiquetas: o operador bipa os itens do pedido, o app confere lote e validade e registra tudo no nome de quem fez. Liberações fora do padrão exigem a senha do supervisor.
 
-- Arquivo único: `index.html` (versão v5.5), sem etapa de build.
+- Arquivo único: `index.html` (versão v5.6), sem etapa de build.
 - Dados salvos no Firebase (Firestore).
 
 ## Publicação no Netlify
